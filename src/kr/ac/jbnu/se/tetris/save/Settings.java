@@ -47,6 +47,19 @@ public final class Settings {
 	private Settings() {
 	}
 
+	/** 설정 화면의 '저장하기'. 화면(인스턴스)이 static 값을 직접 바꾸지 않게 여기서 한 번에 옮겨 적는다. */
+	public static void apply(int sfxVolume, boolean showGhost, boolean showGrid, int[][] keyTable) {
+		sfx = sfxVolume;
+		ghost = showGhost;
+		grid = showGrid;
+		keys = copy(keyTable);
+	}
+
+	/** 랭킹에 적을 이름을 바꾼다. 다음 판의 기본값으로 남는다. */
+	public static void setPlayerName(String name) {
+		playerName = name;
+	}
+
 	/** 줄까지 따로 떼어 복사한다. 기본값 표가 같이 바뀌면 안 된다. */
 	public static int[][] copy(int[][] src) {
 		int[][] out = new int[src.length][];

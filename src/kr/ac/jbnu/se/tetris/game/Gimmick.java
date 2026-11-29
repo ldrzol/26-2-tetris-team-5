@@ -162,6 +162,15 @@ public class Gimmick {
         return icons;
     }
 
+    /** activeIcons 와 같은 순서로, 각 기믹의 남은 시간 비율(0~1). 시간 제한이 없으면 -1. */
+    public List<Double> activeRemaining() {
+        List<Double> left = new ArrayList<>();
+        for (GimmickEffect e : active)
+            if (e.icon() != null)
+                left.add(e.remaining());
+        return left;
+    }
+
     /**
      * 아이템 효과를 이 보드에 건다. 걸 기믹이 없는 아이템(교환)이면 아무 일도 하지 않는다.
      *
@@ -249,6 +258,9 @@ interface GimmickEffect {
     /** 화면에 띄울 아이콘 경로. 그림이 아직 없으면 null 이고, 그때는 안 그린다. */
     default String icon() { return null; }
 
+    /** 남은 시간 비율 (1 = 방금 걸림, 0 = 곧 꺼짐). 시간 제한이 없는 효과는 -1. (화면의 게이지용) */
+    default double remaining() { return -1; }
+
     /** 이 기믹이 켜지는 순간 한 번 호출된다. (일회성 효과용) */
     default void onActivate(GameBoard game) {}
 
@@ -305,6 +317,7 @@ abstract class TimedEffect implements GimmickEffect {
     @Override public void onActivate(GameBoard game) { left = seconds(); }
     @Override public void onSecond(GameBoard game) { left--; }
     @Override public boolean expired() { return left <= 0; }
+    @Override public double remaining() { return seconds() <= 0 ? -1 : Math.max(0, left) / (double) seconds(); }
 }
 
 /** 낙하 간격을 절반으로 줄인다. */

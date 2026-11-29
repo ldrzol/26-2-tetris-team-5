@@ -37,7 +37,7 @@ class MenuScreen extends DesignPanel {
 	private final boolean home;
 	private final String title;
 	private final String[] items;
-	private final IntConsumer onSelect;
+	private final transient IntConsumer onSelect;
 	private final boolean showCoins;
 	private final boolean hasBack;
 
@@ -113,18 +113,18 @@ class MenuScreen extends DesignPanel {
 
 		float size = home ? HOME_SIZE : items.length >= 3 ? ITEM_SIZE : ITEM_SIZE_2;
 		for (int i = 0; i < items.length; i++)
-			oval(g, button(i), items[i], size);
+			ovalButton(g, button(i), items[i], size);
 
 		if (showCoins)
 			coins(g, home ? HOME_COIN_RIGHT : COIN_RIGHT + 115, COIN_TOP);
 		if (hasBack)
-			back(g);
+			drawBack(g);
 
 		String status = status();
 		if (status != null) {
 			int w = textWidth(g, status, STATUS_SIZE) + 80;
 			Rectangle r = new Rectangle(DESIGN_W / 2 - w / 2, STATUS_TOP, w, STATUS_H);
-			box(g, r, 26, Ui.DARK_CARD, Ui.DARK_CARD_BORDER, 8, 7, Ui.SHADOW);
+			box(g, r, 26, Theme.DARK_CARD, Theme.DARK_CARD_BORDER, 8, 7, Theme.SHADOW);
 			textInBox(g, status, r, STATUS_SIZE, Color.WHITE);
 		}
 	}

@@ -4,6 +4,9 @@ import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Supplier;
 
 import javax.swing.JFrame;
 import javax.swing.JLayeredPane;
@@ -11,6 +14,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 import kr.ac.jbnu.se.tetris.ai.AIplayer;
+import kr.ac.jbnu.se.tetris.game.Sfx;
 import kr.ac.jbnu.se.tetris.network.PeerConnection;
 import kr.ac.jbnu.se.tetris.save.Wallet;
 
@@ -31,18 +35,22 @@ public class MainFrame extends JFrame {
 	static final String SHOP = "shop";         // Figma 리팩 - 상점 화면
 	static final String HIDDEN = "hidden";     // 숨은 레벨 (다방향 테트리스)
 
+	/** 결과 글자 (MatchResult 이름과 같다) */
+	private static final String WIN = "WIN";
+
 	private final CardLayout cards = new CardLayout();
 	private final JPanel root = new JPanel(cards);
 	private JPanel current;
 	private JPanel overlay;
 	static final String AI_LEVEL = "ailevel";
 	private AIplayer.Level aiLevel = AIplayer.Level.NORMAL;
+	private final transient Map<String, Supplier<JPanel>> screens = screenTable();
 
 	AIplayer.Level aiLevel() {
 		return aiLevel;
 	}
 	public MainFrame() {
-		root.setBackground(Ui.BG);
+		root.setBackground(Theme.BG);
 		add(root);
 		showScreen(MENU);
 
@@ -86,44 +94,48 @@ public class MainFrame extends JFrame {
 		show(new SettingsScreen(() -> showScreen(back)), SETTINGS);
 	}
 
+	/** 없는 이름이면 메인 화면을 만든다. */
 	private JPanel createScreen(String name) {
-		switch (name) {
-			case MODE:
-				return new MenuScreen("게임 선택", new String[] { "1인 모드", "2인 모드", "AI 모드" },
-						i -> showScreen(i == 0 ? RANKING : i == 1 ? MULTI : AI_LEVEL), () -> showScreen(MENU), false);
-			case MULTI:
-				return new MenuScreen("2인 모드 선택", new String[] { "네트워크 대전", "한 화면 대전" },
-						i -> showScreen(i == 0 ? LOBBY : LOCAL), () -> showScreen(MODE), true);
-			case AI_LEVEL:
-				return new MenuScreen("AI 모드", new String[] { "쉬움", "보통", "어려움" },
-						i -> {
-							aiLevel = AIplayer.Level.values()[i];
-							showScreen(PRACTICE);
-						}, () -> showScreen(MODE), false);
-			case LOBBY:
-				return new LobbyFrame(this);
-			case RANKING:
-				return new RankingScreen(() -> showScreen(SINGLE), () -> showScreen(MODE));
-			case SHOP:
-				return new ShopScreen(() -> showScreen(MENU));
-			case SINGLE:
-				return new SinglePanel(this);
-			case HIDDEN:
-				return new HiddenPanel(this);
-			case PRACTICE:
-				return new VersusPanel(this, PRACTICE, true);   // 오른쪽 보드를 AI 가 조종한다
-			case LOCAL:
-				return new VersusPanel(this, LOCAL, false);     // 두 보드를 한 PC 에서 둘이 잡는다
-			default:
-				return MenuScreen.home(i -> {
-					if (i == 0)
-						showScreen(MODE);
-					else if (i == 1)
-						showScreen(SHOP);
-					else
-						showSettings(MENU);
-				});
-		}
+		return screens.getOrDefault(name, this::home).get();
+	}
+
+	/**
+	 * 화면 이름 → 그 화면을 새로 만드는 함수. (R5: 화면 이름 switch 를 Map 으로)
+	 *
+	 * 화면을 하나 더할 때 이 표에 한 줄만 넣으면 된다.
+	 */
+	private Map<String, Supplier<JPanel>> screenTable() {
+		Map<String, Supplier<JPanel>> table = new HashMap<>();
+		table.put(MODE, () -> new MenuScreen("게임 선택", new String[] { "1인 모드", "2인 모드", "AI 모드" },
+				i -> showScreen(pick(i, RANKING, MULTI, AI_LEVEL)), () -> showScreen(MENU), false));
+		table.put(MULTI, () -> new MenuScreen("2인 모드 선택", new String[] { "네트워크 대전", "한 화면 대전" },
+				i -> showScreen(pick(i, LOBBY, LOCAL)), () -> showScreen(MODE), true));
+		table.put(AI_LEVEL, () -> new MenuScreen("AI 모드", new String[] { "쉬움", "보통", "어려움" },
+				this::startAi, () -> showScreen(MODE), false));
+		table.put(LOBBY, () -> new LobbyScreen(this));
+		table.put(RANKING, () -> new RankingScreen(() -> showScreen(SINGLE), () -> showScreen(MODE)));
+		table.put(SHOP, () -> new ShopScreen(() -> showScreen(MENU)));
+		table.put(SINGLE, () -> new SinglePanel(this));
+		table.put(HIDDEN, () -> new HiddenPanel(this));
+		table.put(PRACTICE, () -> new VersusPanel(this, PRACTICE, true));   // 오른쪽 보드를 AI 가 조종한다
+		table.put(LOCAL, () -> new VersusPanel(this, LOCAL, false));        // 두 보드를 한 PC 에서 둘이 잡는다
+		return table;
+	}
+
+	/** 메뉴에서 고른 번호 i 에 맞는 화면 이름. */
+	private static String pick(int i, String... names) {
+		return names[i];
+	}
+
+	private JPanel home() {
+		Runnable[] go = { () -> showScreen(MODE), () -> showScreen(SHOP), () -> showSettings(MENU) };
+		return MenuScreen.home(i -> go[i].run());
+	}
+
+	/** AI 난이도를 고르면 AI 대전을 시작한다. (i = 쉬움·보통·어려움 순서) */
+	private void startAi(int i) {
+		aiLevel = AIplayer.Level.values()[i];
+		showScreen(PRACTICE);
 	}
 
 	/** 글자 한 줄을 묻는 덮개. 취소하면 onDone 에 null 이 간다. */
@@ -183,6 +195,8 @@ public class MainFrame extends JFrame {
 	/** 대전 결과. 배열은 [0] = 왼쪽 보드, [1] = 오른쪽 보드. coins 는 정산으로 받은 코인. */
 	void showVersusResult(String[] names, String[] results, int[] scores, int[] lines, int[] items,
 			int coins, String kind) {
+		if (WIN.equals(results[0]) || (LOCAL.equals(kind) && WIN.equals(results[1])))
+			Sfx.play(Sfx.Sound.WIN);         // 한 화면 2인은 누가 이기든 승리 소리
 		showOverlay(new GameOverOverlay(names, results, scores, lines, items,
 				coins > 0 ? "코인 +" + coins : null, "다시하기", () -> showScreen(kind), () -> showScreen(MENU)));
 	}

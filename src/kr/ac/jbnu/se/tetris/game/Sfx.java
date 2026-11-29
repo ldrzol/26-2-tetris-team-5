@@ -31,6 +31,9 @@ public final class Sfx {
 		ITEM(880, 1320, 90, false),
 		COIN(990, 1320, 140, false),
 		GAME_OVER(440, 110, 600, false),
+		TETRIS(520, 1760, 320, false),     // 4줄 한 번에
+		FEVER(660, 1980, 420, false),
+		WIN(660, 1320, 520, false),
 		GARBAGE(200, 90, 160, true);
 
 		final int from, to, ms;

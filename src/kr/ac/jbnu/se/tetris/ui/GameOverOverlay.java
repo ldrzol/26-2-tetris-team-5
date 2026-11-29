@@ -26,8 +26,8 @@ class GameOverOverlay extends DesignPanel {
 	private static final int WIDE_TITLE_TOP = 308, WIDE_BUTTON_TOP = 998;
 	private static final Rectangle[] SIDES = {
 			new Rectangle(493, 468, 469, 461), new Rectangle(1038, 468, 469, 461) };
-	private static final Color[] BADGE = { new Color(0x89C8FD), new Color(0xFAB7CD) };
-	private static final Color LOSE_FILL = new Color(0xA7A7A7);
+	private static final Color[] BADGE = Theme.PLAYER_BADGE;
+	private static final Color LOSE_FILL = Theme.LOSE_FILL;
 	/** 두 카드 아래 한 줄 (정산 결과) */
 	private static final int NOTE_TOP = 946;
 	private static final float NOTE_SIZE = 30f;
@@ -39,7 +39,7 @@ class GameOverOverlay extends DesignPanel {
 	private final String title, scoreText, coinText;
 	private final String[] stats;
 	private final String[] buttons;
-	private final Runnable[] actions;
+	private final transient Runnable[] actions;
 
 	/** 대전 결과일 때만 있다. [0] = 왼쪽 보드, [1] = 오른쪽 보드. (lines / items 는 없을 수도 있다) */
 	private final String[] names, results, sideScores, sideLines, sideItems;
@@ -127,7 +127,7 @@ class GameOverOverlay extends DesignPanel {
 
 	@Override
 	void paintDesign(Graphics2D g) {
-		scrim(g);
+		drawScrim(g);
 		if (versus())
 			paintVersus(g);
 		else
@@ -147,7 +147,7 @@ class GameOverOverlay extends DesignPanel {
 			top += STAT_STEP;
 		}
 		if (coinText != null)
-			textCentered(g, coinText, top, TEXT_SIZE, Ui.YELLOW);
+			textCentered(g, coinText, top, TEXT_SIZE, Theme.YELLOW);
 	}
 
 	private void paintVersus(Graphics2D g) {
@@ -157,8 +157,8 @@ class GameOverOverlay extends DesignPanel {
 		for (int i = 0; i < SIDES.length; i++) {
 			Rectangle r = SIDES[i];
 			double cx = r.x + r.width / 2.0;
-			Color fill = "LOSE".equals(results[i]) ? LOSE_FILL : Ui.CREAM;
-			box(g, r, 15, fill, Ui.BROWN, 10, 19, Ui.SHADOW);
+			Color fill = "LOSE".equals(results[i]) ? LOSE_FILL : Theme.CREAM;
+			box(g, r, 15, fill, Theme.BROWN, 10, 19, Theme.SHADOW);
 
 			int badgeW = Math.max(112, textWidth(g, names[i], 40) + 50);
 			Rectangle badge = new Rectangle((int) Math.round(cx - badgeW / 2.0), r.y + 31, badgeW, 69);
@@ -173,6 +173,6 @@ class GameOverOverlay extends DesignPanel {
 				textAt(g, sideItems[i], cx, r.y + 351, TEXT_SIZE, Color.BLACK);
 		}
 		if (coinText != null)
-			textCentered(g, coinText, NOTE_TOP, NOTE_SIZE, Ui.YELLOW);
+			textCentered(g, coinText, NOTE_TOP, NOTE_SIZE, Theme.YELLOW);
 	}
 }

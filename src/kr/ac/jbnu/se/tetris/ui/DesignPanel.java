@@ -49,7 +49,7 @@ abstract class DesignPanel extends JPanel {
 	static final int DESIGN_W = 2000, DESIGN_H = 1422;
 
 	/** 게임 위에 덮개를 띄울 때 깔리는 반투명 검정. (Figma rgba(29,29,29,0.32)) */
-	static final Color SCRIM = new Color(29, 29, 29, 82);
+	static final Color SCRIM = Theme.SCRIM;
 
 	/**
 	 * 불러온 그림을 경로별로 기억해 둔다. 그리는 중에 부르므로 매번 읽으면 안 된다.
@@ -79,7 +79,7 @@ abstract class DesignPanel extends JPanel {
 
 	DesignPanel() {
 		setLayout(null);   // 디자인 좌표로 직접 배치한다
-		setBackground(Ui.BG);
+		setBackground(Theme.BG);
 	}
 
 	/** 없는 경로면 null 을 돌려준다. (drawImage 가 null 을 그냥 건너뛴다) */
@@ -120,12 +120,12 @@ abstract class DesignPanel extends JPanel {
 
 	/** 상자 안쪽(테두리·어닝 아래)에 블록 미리보기를 그린다. */
 	void preview(Graphics2D g, Rectangle area, Tetrominoes shape, int colorId) {
-		Board.drawPreview(g, shape, colorId, screen(area));
+		BoardView.drawPreview(g, shape, colorId, screen(area));
 	}
 
 	/** 디자인 기준 글자 크기로 폰트를 만든다. */
 	Font font(float designSize) {
-		return Ui.font((float) (designSize * scale));
+		return Theme.font((float) (designSize * scale));
 	}
 
 	// 그림
@@ -149,27 +149,47 @@ abstract class DesignPanel extends JPanel {
 	/**
 	 * 켜져 있는 기믹을 아이콘 한 줄로 그린다. 그림이 없는 기믹은 자리를 비우지 않고 건너뛴다.
 	 *
+	 * 시간이 정해진 기믹은 아이콘 아래에 줄어드는 게이지를 붙인다.
 	 * x, y, size, gap 은 모두 디자인 기준 픽셀이다.
 	 */
 	void gimmickIcons(Graphics2D g, Gimmick gimmick, int x, int y, int size, int gap) {
-		for (String path : gimmick.activeIcons()) {
-			drawImage(g, image(path), new Rectangle(x, y, size, size));
+		List<String> icons = gimmick.activeIcons();
+		List<Double> left = gimmick.activeRemaining();
+		for (int i = 0; i < icons.size(); i++) {
+			Rectangle r = new Rectangle(x, y, size, size);
+			drawImage(g, image(icons.get(i)), r);
+			if (left.get(i) >= 0)
+				gauge(g, new Rectangle(x, y + size + GAUGE_GAP, size, GAUGE_H), left.get(i));
 			x += size + gap;
 		}
 	}
 
-	void gear(Graphics2D g) {
+	private static final int GAUGE_H = 8;
+	private static final int GAUGE_GAP = 4;
+
+	/** 가로 게이지. 남은 만큼만 채운다. 얼마 안 남으면(30% 아래) 빨갛게. */
+	void gauge(Graphics2D g, Rectangle r, double ratio) {
+		Rectangle s = screen(r);
+		g.setColor(Theme.alpha(Theme.DARK_BROWN, 120));
+		g.fillRect(s.x, s.y, s.width, s.height);
+		g.setColor(ratio < LOW_TIME ? Theme.RED : Theme.YELLOW);
+		g.fillRect(s.x, s.y, (int) Math.round(s.width * Math.min(1, ratio)), s.height);
+	}
+
+	private static final double LOW_TIME = 0.3;
+
+	void drawGear(Graphics2D g) {
 		drawImage(g, GEAR_ICON, GEAR);
 	}
 
 	/** 왼쪽 위 숟가락 (뒤로 가기). */
-	void back(Graphics2D g) {
+	void drawBack(Graphics2D g) {
 		drawImage(g, SPOON_ICON, BACK);
 	}
 
 	// 마우스
 	private List<Rectangle> clickAreas;
-	private List<Runnable> clickActions;
+	private transient List<Runnable> clickActions;
 
 	/** 디자인 좌표의 영역을 누르면 할 일. 생성자에서 한 번만 등록한다. */
 	void onClick(Rectangle designArea, Runnable action) {
@@ -346,16 +366,16 @@ abstract class DesignPanel extends JPanel {
 
 	/** 반투명 크림 상자 (Hold / Next / Score 등). */
 	void panel(Graphics2D g, Rectangle r) {
-		box(g, r, 15, Ui.PANEL_FILL, Ui.BROWN, 10, 19, Ui.SHADOW);
+		box(g, r, 15, Theme.PANEL_FILL, Theme.BROWN, 10, 19, Theme.SHADOW);
 	}
 
 	/** 일시정지 / 결과 카드. */
 	void darkCard(Graphics2D g, Rectangle r) {
-		box(g, r, 41, Ui.DARK_CARD, Ui.DARK_CARD_BORDER, 17, 7, Ui.SHADOW);
+		box(g, r, 41, Theme.DARK_CARD, Theme.DARK_CARD_BORDER, 17, 7, Theme.SHADOW);
 	}
 
 	/** 덮개 바탕 전체를 어둡게. */
-	void scrim(Graphics2D g) {
+	void drawScrim(Graphics2D g) {
 		g.setColor(SCRIM);
 		g.fillRect(0, 0, getWidth(), getHeight());
 	}
@@ -365,22 +385,31 @@ abstract class DesignPanel extends JPanel {
 	 * 줄 하나는 stripe 쯤의 폭이고, 첫 줄 왼쪽 위와 끝 줄 오른쪽 위만 둥글다.
 	 */
 	void awning(Graphics2D g, double x, double width, double top, double stripeW) {
-		final double height = 117, cornerR = 29, shadowDy = 4;
 		int n = Math.max(2, (int) Math.round(width / stripeW));
 		double sw = width / n;
-		for (int pass = 0; pass < 2; pass++) {             // 0 = 그림자, 1 = 줄
-			for (int i = 0; i < n; i++) {
-				double sx = x + i * sw, sy = top + (pass == 0 ? shadowDy : 0);
-				Area stripe = new Area(new Rectangle2D.Double(px(sx), py(sy + cornerR), sz(sw) + 1,
-						sz(height - sw / 2 - cornerR)));
-				stripe.add(new Area(new Ellipse2D.Double(px(sx), py(sy + height - sw), sz(sw), sz(sw))));
-				// 위쪽 끝: 바깥 두 줄만 둥근 모서리
-				double rl = i == 0 ? cornerR : 0, rRight = i == n - 1 ? cornerR : 0;
-				stripe.add(new Area(topRounded(sx, sy, sw, cornerR * 2, rl, rRight)));
-				g.setColor(pass == 0 ? Ui.AWNING_SHADOW : i % 2 == 0 ? Ui.AWNING : Color.WHITE);
-				g.fill(stripe);
-			}
+		for (int i = 0; i < n; i++) {                      // 먼저 그림자를 한 줄 아래에 깔고
+			g.setColor(Theme.AWNING_SHADOW);
+			g.fill(stripe(x + i * sw, top + AWNING_SHADOW_DY, sw, i, n));
 		}
+		for (int i = 0; i < n; i++) {                      // 그 위에 빨강·하양 줄
+			g.setColor(i % 2 == 0 ? Theme.AWNING : Color.WHITE);
+			g.fill(stripe(x + i * sw, top, sw, i, n));
+		}
+	}
+
+	private static final double AWNING_H = 117;
+	private static final double AWNING_CORNER = 29;
+	private static final double AWNING_SHADOW_DY = 4;
+
+	/** 차양 줄 하나 (i 번째 / n 줄). 아래 끝은 반원, 위쪽은 바깥 두 줄만 둥근 모서리. */
+	private Area stripe(double sx, double sy, double sw, int i, int n) {
+		Area stripe = new Area(new Rectangle2D.Double(px(sx), py(sy + AWNING_CORNER), sz(sw) + 1.0,
+				sz(AWNING_H - sw / 2 - AWNING_CORNER)));
+		stripe.add(new Area(new Ellipse2D.Double(px(sx), py(sy + AWNING_H - sw), sz(sw), sz(sw))));
+		double left = i == 0 ? AWNING_CORNER : 0;
+		double right = i == n - 1 ? AWNING_CORNER : 0;
+		stripe.add(new Area(topRounded(sx, sy, sw, AWNING_CORNER * 2, left, right)));
+		return stripe;
 	}
 
 	/** 위쪽 두 모서리만 둥근 사각형. */
@@ -402,8 +431,8 @@ abstract class DesignPanel extends JPanel {
 		float size = 48;
 		int w = Math.max(197, textWidth(g, text, size) + 64);
 		Rectangle r = new Rectangle((int) Math.round(centerX - w / 2.0), (int) Math.round(top), w, 68);
-		box(g, r, 34, Color.WHITE, null, 0, 4, new Color(200, 0, 0, 64));
-		textInBox(g, text, r, size, Ui.TEXT);
+		box(g, r, 34, Color.WHITE, null, 0, 4, Theme.RED_SHADOW);
+		textInBox(g, text, r, size, Theme.TEXT);
 	}
 
 	/**
@@ -432,12 +461,12 @@ abstract class DesignPanel extends JPanel {
 	 * 손그림 타원 버튼. 그림에 그림자가 붙어 있어서, Figma 처럼 타원 자리보다
 	 * 조금 크게 그린다.
 	 */
-	void oval(Graphics2D g, Rectangle r, String text, float size) {
+	void ovalButton(Graphics2D g, Rectangle r, String text, float size) {
 		// 그림의 여백 비율 (Figma inset)
 		drawImage(g, OVAL, new Rectangle((int) Math.round(r.x - r.width * 0.0268),
 				(int) Math.round(r.y - r.height * 0.0532), (int) Math.round(r.width * 1.0541),
 				(int) Math.round(r.height * 1.1524)));
-		textInBox(g, text, r, size, Ui.TITLE_TEXT);
+		textInBox(g, text, r, size, Theme.TITLE_TEXT);
 	}
 
 	/** 작은 타원 버튼 (결과 카드의 다시하기 / 메인으로). 키보드로 고른 버튼은 글자가 빨갛다. */
@@ -445,7 +474,7 @@ abstract class DesignPanel extends JPanel {
 		drawImage(g, OVAL_SMALL, new Rectangle((int) Math.round(r.x - r.width * 0.045),
 				(int) Math.round(r.y - r.height * 0.0718), (int) Math.round(r.width * 1.0912),
 				(int) Math.round(r.height * 1.205)));
-		textInBox(g, text, r, size, selected ? Ui.RED : Color.BLACK);
+		textInBox(g, text, r, size, selected ? Theme.RED : Color.BLACK);
 	}
 
 	/** 오른쪽을 가리키는 빨간 삼각형. (x = 오른쪽 꼭짓점, centerY = 세로 가운데) */
@@ -456,7 +485,7 @@ abstract class DesignPanel extends JPanel {
 		p.lineTo(px(x - w), py(centerY - h / 2));
 		p.lineTo(px(x - w), py(centerY + h / 2));
 		p.closePath();
-		g.setColor(Ui.ARROW_RED);
+		g.setColor(Theme.ARROW_RED);
 		g.fill(p);
 	}
 
@@ -464,13 +493,13 @@ abstract class DesignPanel extends JPanel {
 	void titlePill(Graphics2D g, String text) {
 		int w = textWidth(g, text, 48) + 134;
 		Rectangle r = new Rectangle(DESIGN_W / 2 - w / 2, 24, w, 110);
-		box(g, r, 55, Ui.CREAM, Ui.BROWN, 7, 8, new Color(168, 105, 63, 230));
-		textInBox(g, text, new Rectangle(r.x, r.y + 2, r.width, r.height), 48, Ui.TEXT);
+		box(g, r, 55, Theme.CREAM, Theme.BROWN, 7, 8, Theme.BROWN_SHADOW);
+		textInBox(g, text, new Rectangle(r.x, r.y + 2, r.width, r.height), 48, Theme.TEXT);
 	}
 
 	/** 메뉴 화면의 큰 제목. */
 	void menuTitle(Graphics2D g, String text, int top) {
-		textCentered(g, text, top, 128, Ui.TITLE_TEXT);
+		textCentered(g, text, top, 128, Theme.TITLE_TEXT);
 	}
 
 	/** 코인 알약. right 는 알약 오른쪽 끝. 그린 사각형을 돌려준다. */
@@ -482,10 +511,10 @@ abstract class DesignPanel extends JPanel {
 	Rectangle coinPill(Graphics2D g, int right, int top, String value, int coin, float size, int height) {
 		int w = 10 + 16 + coin + 12 + textWidth(g, value, size) + 26;
 		Rectangle r = new Rectangle(right - w, top, w, height);
-		box(g, r, height / 2.0, Ui.CREAM, Ui.BROWN, 5, 5, new Color(168, 105, 63, 230));
+		box(g, r, height / 2.0, Theme.CREAM, Theme.BROWN, 5, 5, Theme.BROWN_SHADOW);
 		drawImage(g, COIN_ICON, new Rectangle(r.x + 5 + 16, top + (height - coin) / 2, coin, coin));
 		textInBox(g, value, new Rectangle(r.x + 5 + 16 + coin + 12, top, textWidth(g, value, size), height),
-				size, Ui.TEXT);
+				size, Theme.TEXT);
 		return r;
 	}
 
@@ -493,29 +522,29 @@ abstract class DesignPanel extends JPanel {
 	void keycap(Graphics2D g, Rectangle r, String label, float size, boolean waiting) {
 		if (waiting) {
 			Rectangle ring = new Rectangle(r.x - 7, r.y - 7, r.width + 14, r.height + 14);
-			box(g, ring, 19, new Color(0xF3A99A), null, 0, 0, null);
-			box(g, r, 12, Ui.YELLOW, Ui.RED, 5, 0, null);
+			box(g, ring, 19, Theme.PINK, null, 0, 0, null);
+			box(g, r, 12, Theme.YELLOW, Theme.RED, 5, 0, null);
 		} else {
-			box(g, r, 12, Color.WHITE, Ui.BROWN, 4, 0, null);
+			box(g, r, 12, Color.WHITE, Theme.BROWN, 4, 0, null);
 		}
-		textInBox(g, label, r, size, Ui.TEXT);
+		textInBox(g, label, r, size, Theme.TEXT);
 	}
 
 	/** 작은 키캡 (안내 줄). 그림자가 있다. */
 	void smallKeycap(Graphics2D g, Rectangle r, String label) {
-		box(g, r, 8, Color.WHITE, Ui.BROWN, 3, 3, new Color(168, 105, 63, 204));
-		textInBox(g, label, r, 20, Ui.TEXT);
+		box(g, r, 8, Color.WHITE, Theme.BROWN, 3, 3, Theme.BROWN_SHADOW_MID);
+		textInBox(g, label, r, 20, Theme.TEXT);
 	}
 
 	/** 두 칸짜리 토글. (ON/OFF, 주간/전체) 고른 쪽만 진한 갈색으로 채운다. */
 	void toggle(Graphics2D g, Rectangle r, String left, String right, boolean leftOn, float size) {
-		box(g, r, r.height / 2.0, Color.WHITE, Ui.DARK_BROWN, 4, 0, null);
+		box(g, r, r.height / 2.0, Color.WHITE, Theme.DARK_BROWN, 4, 0, null);
 		int half = (r.width - 18) / 2;
 		Rectangle a = new Rectangle(r.x + 9, r.y + 9, half, r.height - 18);
 		Rectangle b = new Rectangle(r.x + 9 + half, r.y + 9, half, r.height - 18);
-		box(g, leftOn ? a : b, a.height / 2.0, Ui.DARK_BROWN, null, 0, 0, null);
-		textInBox(g, left, a, size, leftOn ? Color.WHITE : Ui.SUB_TEXT);
-		textInBox(g, right, b, size, leftOn ? Ui.SUB_TEXT : Color.WHITE);
+		box(g, leftOn ? a : b, a.height / 2.0, Theme.DARK_BROWN, null, 0, 0, null);
+		textInBox(g, left, a, size, leftOn ? Color.WHITE : Theme.SUB_TEXT);
+		textInBox(g, right, b, size, leftOn ? Theme.SUB_TEXT : Color.WHITE);
 	}
 
 	/** 토글의 왼쪽 / 오른쪽 반쪽. (마우스 영역) */
@@ -526,7 +555,7 @@ abstract class DesignPanel extends JPanel {
 
 	/** 점선 가로줄. */
 	void dashed(Graphics2D g, double x, double y, double w) {
-		g.setColor(Ui.DASH);
+		g.setColor(Theme.DASH);
 		float unit = Math.max(1f, sz(6));
 		g.setStroke(new BasicStroke(Math.max(1, sz(2)), BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f,
 				new float[] { unit, unit }, 0f));
@@ -564,6 +593,14 @@ abstract class DesignPanel extends JPanel {
 	}
 
 	// 보드
+	/** 보드를 그리는 화면을 만들어 이 패널에 붙인다. 보드 상자의 하늘색이 비치도록 투명하게 둔다. */
+	BoardView addBoard(Board board) {
+		BoardView view = new BoardView(board);
+		view.setOpaque(false);
+		add(view);
+		return view;
+	}
+
 	/**
 	 * 디자인 자리(테두리 포함 상자) 안에 10 x VISIBLE_HEIGHT 칸을 정사각형으로 채워 넣은 화면 영역.
 	 * 칸 크기의 정확한 배수라서 판이 이 영역에 꽉 들어맞는다.
@@ -591,11 +628,11 @@ abstract class DesignPanel extends JPanel {
 		Area shadow = new Area(new RoundRectangle2D.Double(b.x - bw, b.y - bw + dy, b.width + bw * 2,
 				b.height + bw * 2, arc, arc));
 		shadow.subtract(new Area(outer));
-		g.setColor(Ui.SHADOW);
+		g.setColor(Theme.SHADOW);
 		g.fill(shadow);
 		g.setColor(border);
 		g.fill(outer);
-		g.setColor(Ui.BOARD_FILL);
+		g.setColor(Theme.BOARD_FILL);
 		g.fill(b);
 	}
 

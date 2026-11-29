@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 
 import javax.swing.BorderFactory;
 import javax.swing.JTextField;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
 /**
@@ -23,7 +24,7 @@ import javax.swing.SwingUtilities;
 class InputOverlay extends DesignPanel {
 
 	private static final int CARD_X = 485, CARD_Y = 452, CARD_W = 1029;
-	private static final Rectangle FIELD = new Rectangle(575, 600, 849, 104);
+	private static final Rectangle FIELD_BOX = new Rectangle(575, 600, 849, 104);
 
 	private static final int TITLE_TOP = 515;
 	private static final float TITLE_SIZE = 48f, TEXT_SIZE = 36f;
@@ -41,7 +42,7 @@ class InputOverlay extends DesignPanel {
 	private final int buttonTop;
 	private final String title;
 	private final String[] buttons;
-	private final Consumer<String> onDone;
+	private final transient Consumer<String> onDone;
 	private boolean done = false;   // 확인/취소는 한 번만
 
 	/** 글자 한 줄을 받는 덮개. 취소하면 null 이 간다. */
@@ -65,10 +66,10 @@ class InputOverlay extends DesignPanel {
 		setOpaque(false);   // 뒤 화면이 비쳐야 한다
 
 		if (field != null) {
-			field.setHorizontalAlignment(JTextField.CENTER);
+			field.setHorizontalAlignment(SwingConstants.CENTER);
 			field.setBackground(Color.WHITE);
-			field.setForeground(Ui.TEXT);
-			field.setCaretColor(Ui.TEXT);
+			field.setForeground(Theme.TEXT);
+			field.setCaretColor(Theme.TEXT);
 			field.addActionListener(e -> finish(field.getText()));   // Enter
 			add(field);
 		} else {
@@ -104,14 +105,14 @@ class InputOverlay extends DesignPanel {
 	void layoutDesign() {
 		if (field == null)
 			return;
-		field.setBounds(screen(FIELD));
+		field.setBounds(screen(FIELD_BOX));
 		field.setFont(font(TEXT_SIZE));
-		field.setBorder(BorderFactory.createLineBorder(Ui.BROWN, Math.max(1, sz(FIELD_BORDER))));
+		field.setBorder(BorderFactory.createLineBorder(Theme.BROWN, Math.max(1, sz(FIELD_BORDER))));
 	}
 
 	@Override
 	void paintDesign(Graphics2D g) {
-		scrim(g);
+		drawScrim(g);
 		darkCard(g, card);
 		textCentered(g, title, TITLE_TOP, TITLE_SIZE, Color.WHITE);
 

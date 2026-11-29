@@ -2,6 +2,7 @@ package kr.ac.jbnu.se.tetris.ui;
 
 import kr.ac.jbnu.se.tetris.game.Board;
 import kr.ac.jbnu.se.tetris.game.GameBoard;
+import kr.ac.jbnu.se.tetris.game.Sfx;
 import kr.ac.jbnu.se.tetris.save.Ranking;
 import kr.ac.jbnu.se.tetris.save.Settings;
 import kr.ac.jbnu.se.tetris.save.Wallet;
@@ -11,7 +12,6 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
 
-import javax.swing.JLabel;
 import javax.swing.Timer;
 
 /** 1인 모드 화면. Figma "리팩 - 1인 모드". */
@@ -21,7 +21,7 @@ class SinglePanel extends DesignPanel {
 	private static final int HIDDEN_LEVEL = 5;
 
 	// Figma "리팩 - 1인 모드" 수치 (디자인 기준 픽셀)
-	private static final Rectangle BOARD = new Rectangle(700, 111, 600, 1200);
+	private static final Rectangle BOARD_BOX = new Rectangle(700, 111, 600, 1200);
 	private static final Rectangle HOLD = new Rectangle(268, 111, 359, 297);
 	private static final Rectangle NEXT = new Rectangle(1373, 111, 359, 297);
 	private static final Rectangle SCORE = new Rectangle(268, 529, 359, 452);
@@ -37,7 +37,8 @@ class SinglePanel extends DesignPanel {
 	private static final float COMBO_SIZE = 56f, NOTICE_SIZE = 34f;
 
 	private final MainFrame frame;
-	private final Board board;
+	private final transient Board board;
+	private final BoardView view;
 	private String notice = "";
 	private String timeText = "00:00";
 	private int elapsed = 0;
@@ -48,10 +49,9 @@ class SinglePanel extends DesignPanel {
 	SinglePanel(MainFrame frame) {
 		this.frame = frame;
 
-		board = new Board(new JLabel());   // Board 가 상태바를 요구한다. 화면엔 안 붙인다.
-		board.setOpaque(false);            // 보드 상자의 하늘색이 비쳐야 한다
+		board = new Board();
 		board.onRepaint(this::repaint);    // Hold/Next 는 패널이 그리므로 같이 갱신해야 한다
-		add(board);
+		view = addBoard(board);
 
 		GameKeys.bind(this, 0, board);     // 설정한 조작키 (+ X, Shift 보조 키)
 		Ui.bind(this, KeyEvent.VK_ESCAPE, "pause", this::pause);
@@ -90,8 +90,10 @@ class SinglePanel extends DesignPanel {
 	private void fever() {
 		clock.stop();
 		board.setPaused(true);
+		Sfx.play(Sfx.Sound.FEVER);
 		frame.showPick("FEVER!  원하는 블록을 고르세요", shape -> {
 			board.startFever(shape);
+			view.effect(Theme.GOLD, false);
 			say("FEVER! 잠시 점수 2배");
 			resume();
 		});
@@ -124,7 +126,7 @@ class SinglePanel extends DesignPanel {
 		int score = board.score();
 		frame.showInput("랭킹에 남길 이름", Settings.playerName, name -> {
 			if (name != null) {
-				Settings.playerName = Ranking.clean(name);
+				Settings.setPlayerName(Ranking.clean(name));
 				Ranking.add(Settings.playerName, score);
 			}
 			frame.showGameOver(score, Wallet.award(score), MainFrame.SINGLE, stats(board.getGame().getLevel()));
@@ -138,13 +140,13 @@ class SinglePanel extends DesignPanel {
 
 	@Override
 	void layoutDesign() {
-		board.setBounds(boardBounds(BOARD));
+		view.setBounds(boardBounds(BOARD_BOX));
 	}
 
 	@Override
 	void paintDesign(Graphics2D g) {
 		background(g, SKY);
-		boardFrame(g, board.getBounds(), Ui.BROWN);
+		boardFrame(g, view.getBounds(), Theme.BROWN);
 
 		awningPanel(g, HOLD, "HOLD");
 		awningPanel(g, NEXT, "NEXT");
@@ -165,10 +167,10 @@ class SinglePanel extends DesignPanel {
 
 		gimmickIcons(g, game.getGimmick(), SIDE_X, GIMMICK_TOP, GIMMICK_ICON, GIMMICK_GAP);
 		if (game.getCombo() > 0)                                   // 두 번째 연속 삭제부터 보여 준다
-			text(g, game.getCombo() + " COMBO", SIDE_X, COMBO_TOP, COMBO_SIZE, Ui.RED);
-		text(g, notice, SIDE_X, NOTICE_TOP, NOTICE_SIZE, Ui.TEXT);
+			text(g, game.getCombo() + " COMBO", SIDE_X, COMBO_TOP, COMBO_SIZE, Theme.RED);
+		text(g, notice, SIDE_X, NOTICE_TOP, NOTICE_SIZE, Theme.TEXT);
 
-		gear(g);
+		drawGear(g);
 	}
 
 	private void tick() {

@@ -1,9 +1,9 @@
 package kr.ac.jbnu.se.tetris.ui;
 
+import kr.ac.jbnu.se.tetris.game.Sfx;
 import kr.ac.jbnu.se.tetris.network.InputMessage;
 import kr.ac.jbnu.se.tetris.network.PeerConnection;
 import kr.ac.jbnu.se.tetris.save.Wallet;
-import kr.ac.jbnu.se.tetris.shared.SharedBoardView;
 import kr.ac.jbnu.se.tetris.shared.SharedGame;
 import kr.ac.jbnu.se.tetris.shared.SharedSession;
 import kr.ac.jbnu.se.tetris.shared.SharedState;
@@ -17,7 +17,8 @@ import java.awt.event.KeyEvent;
  * 땅따먹기 화면. Figma "리팩 - 2인 모드(한 화면)". 넓은 판 하나를 둘이 같이 쓴다.
  *
  * 규칙과 통신은 SharedSession(방장/참가자)이 하고, 이 화면은 그리기와 키 입력만 맡는다.
- * 1P(방장) 블록은 흰 테두리, 2P(참가자) 블록은 검은 테두리다. Esc 로 나간다.
+ * 떨어지는 블록은 이름표와 같은 색 테두리(1P 빨강, 2P 파랑)로 누구 것인지 보여 준다. Esc 로 나간다.
+ * 점수가 오르면 그 사람 SCORE 상자 위에 "+점수" 가 잠깐 떠오른다.
  */
 class SharedScreen extends DesignPanel implements SharedSession.View {
 
@@ -36,12 +37,17 @@ class SharedScreen extends DesignPanel implements SharedSession.View {
 
 	private final MainFrame frame;
 	private final SharedBoardView view = new SharedBoardView();
-	private final SharedSession session;
+	private final transient SharedSession session;
 	private final int me;
 	private final int fee;
 
-	private SharedState state;
+	private transient SharedState state;
 	private String status = "";
+
+	/** 방금 오른 점수와 그것을 띄워 둘 때까지(ms). [0] = 1P, [1] = 2P */
+	private final int[] gain = new int[2];
+	private final long[] gainUntil = new long[2];
+	private static final int GAIN_MS = 1200;
 
 	SharedScreen(MainFrame frame, PeerConnection connection, boolean host, int fee) {
 		this.frame = frame;
@@ -87,6 +93,8 @@ class SharedScreen extends DesignPanel implements SharedSession.View {
 
 	@Override
 	public void showState(SharedState s) {
+		for (int p = 0; p < 2 && state != null; p++)
+			noteGain(p, s.getScore(p) - state.getScore(p));
 		state = s;
 		view.setState(s);
 		repaint();
@@ -101,9 +109,26 @@ class SharedScreen extends DesignPanel implements SharedSession.View {
 	@Override
 	public void showResult(int winner, int me) {
 		String note = Wallet.settle(winner, me, fee);
+		if (winner == me)
+			Sfx.play(Sfx.Sound.WIN);
 		String[] results = winner == -1 ? new String[] { "DRAW", "DRAW" }
 				: winner == 0 ? new String[] { "WIN", "LOSE" } : new String[] { "LOSE", "WIN" };
 		frame.showSharedResult(results, new int[] { score(0), score(1) }, note, session::close);
+	}
+
+	/** 점수가 올랐으면 "+점수" 를 잠깐 띄운다. 줄을 지운 사람이 그 점수를 가져간다. */
+	private void noteGain(int p, int delta) {
+		if (delta <= 0)
+			return;
+		gain[p] = delta;
+		gainUntil[p] = System.currentTimeMillis() + GAIN_MS;
+		javax.swing.Timer off = new javax.swing.Timer(GAIN_MS, e -> repaint());
+		off.setRepeats(false);
+		off.start();
+	}
+
+	private boolean gainOn(int p) {
+		return System.currentTimeMillis() < gainUntil[p];
 	}
 
 	// 그리기
@@ -129,13 +154,13 @@ class SharedScreen extends DesignPanel implements SharedSession.View {
 	@Override
 	void paintDesign(Graphics2D g) {
 		background(g, SKY);
-		boardFrame(g, view.getBounds(), Ui.BROWN);
+		boardFrame(g, view.getBounds(), Theme.BROWN);
 
 		for (int p = 0; p < 2; p++) {
 			int x = COLUMN_X[p];
 			smallOval(g, NAME_OVAL[p], (p + 1) + "P", 64, false);
 			if (p == me)
-				textAt(g, "나", NAME_OVAL[p].x + NAME_OVAL[p].width + 24, NAME_OVAL[p].y + 36, 36, Ui.RED);
+				textAt(g, "나", NAME_OVAL[p].x + NAME_OVAL[p].width + 24, NAME_OVAL[p].y + 36, 36, Theme.RED);
 
 			Rectangle next = new Rectangle(x, NEXT_TOP, PANEL_W, NEXT_H);
 			Rectangle hold = new Rectangle(x, HOLD_TOP, PANEL_W, HOLD_H);
@@ -149,15 +174,17 @@ class SharedScreen extends DesignPanel implements SharedSession.View {
 			}
 			textAt(g, String.format("%,d", score(p)), x + PANEL_W / 2.0, SCORE_TOP + 149, 52, Color.BLACK);
 			text(g, "블록 테두리", x + 34, SCORE_TOP + 284, 36, Color.BLACK);
-			textRight(g, p == 0 ? "흰색" : "검정", x + PANEL_W - 34, SCORE_TOP + 284, 36, Color.BLACK);
+			textRight(g, p == 0 ? "빨강" : "파랑", x + PANEL_W - 34, SCORE_TOP + 284, 36, SharedBoardView.OWNER[p]);
+			if (gainOn(p))
+				textAt(g, "+" + String.format("%,d", gain[p]), x + PANEL_W / 2.0, SCORE_TOP + 205, 44, Theme.RED);
 		}
 
 		if (!status.isEmpty()) {
 			int w = textWidth(g, status, 34) + 70;
 			Rectangle r = new Rectangle(DESIGN_W / 2 - w / 2, STATUS_TOP, w, STATUS_H);
-			box(g, r, 26, Ui.DARK_CARD, Ui.DARK_CARD_BORDER, 8, 7, Ui.SHADOW);
+			box(g, r, 26, Theme.DARK_CARD, Theme.DARK_CARD_BORDER, 8, 7, Theme.SHADOW);
 			textInBox(g, status, r, 34, Color.WHITE);
 		}
-		back(g);
+		drawBack(g);
 	}
 }

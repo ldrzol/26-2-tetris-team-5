@@ -9,7 +9,6 @@ import java.awt.event.KeyEvent;
 
 import javax.swing.InputMap;
 import javax.swing.JComponent;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 
@@ -203,7 +202,7 @@ final class GameKeys {
 	 */
 	public static void main(String[] args) {
 		JPanel panel = new JPanel();
-		Board board = new Board(new JLabel());
+		Board board = new Board();
 		InputMap im = panel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
 
 		Settings.keys = Settings.copy(Settings.DEFAULT_KEYS);
@@ -229,7 +228,7 @@ final class GameKeys {
 
 		// 한 화면 2인: 1p 키(WASD), 2p 키(방향키), 1p 보조 키(X)가 모두 걸려야 한다
 		Settings.keys = Settings.copy(Settings.DEFAULT_KEYS);
-		Board second = new Board(new JLabel());
+		Board second = new Board();
 		bindPair(panel, board, second);
 		assert String.valueOf(im.get(KeyStroke.getKeyStroke(KeyEvent.VK_A, 0))).startsWith(prefix(0))
 				: "2p 를 걸면서 1p 키가 지워졌다";

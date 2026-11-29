@@ -32,7 +32,7 @@ class PauseOverlay extends DesignPanel {
 	private static final int KEYS_TOP = 1200, KEYS_STEP = 38, KEYS_PAD = 12;
 	private static final float KEYS_SIZE = 24f;
 
-	private final Runnable[] actions;
+	private final transient Runnable[] actions;
 	private final String[] keyLines;
 	private int selected = 0;
 
@@ -62,7 +62,7 @@ class PauseOverlay extends DesignPanel {
 
 	@Override
 	void paintDesign(Graphics2D g) {
-		scrim(g);
+		drawScrim(g);
 		darkCard(g, CARD);
 		textCentered(g, "일시 정지", TITLE_TOP, TITLE_SIZE, Color.WHITE);
 
@@ -71,7 +71,7 @@ class PauseOverlay extends DesignPanel {
 		arrow(g, ARROW_RIGHT, ITEM_TOP + selected * ITEM_STEP + 32, ARROW_SIZE);
 
 		// 뒤 화면과 섞이지 않게 어두운 띠를 깔고 조작키를 적는다
-		g.setColor(new Color(58, 57, 52, 220));
+		g.setColor(Theme.DARK_CARD_GLASS);
 		Rectangle band = screen(new Rectangle(0, KEYS_TOP - KEYS_PAD, DESIGN_W,
 				keyLines.length * KEYS_STEP + KEYS_PAD * 2));
 		g.fillRect(0, band.y, getWidth(), band.height);

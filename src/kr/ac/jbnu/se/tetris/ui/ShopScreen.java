@@ -48,7 +48,7 @@ class ShopScreen extends DesignPanel {
 	// 보유 아이템 카드
 	private static final int BAG_X = 90, BAG_TOP = 862, BAG_COLS = 8;
 	private static final int CARD_W = 217, CARD_H = 100, CARD_GAP = 12;
-	private static final Color CARD_FILL = new Color(0xFFFDF7);
+	private static final Color CARD_FILL = Theme.CARD_FILL;
 
 	private static final int STATUS_TOP = 1150, STATUS_H = 90;
 	private static final Rectangle GUIDE = new Rectangle(575, 1270, 850, 74);
@@ -135,10 +135,10 @@ class ShopScreen extends DesignPanel {
 	@Override
 	void paintDesign(Graphics2D g) {
 		background(g, SKY);
-		back(g);
+		drawBack(g);
 		titlePill(g, "상점");
 		coins(g, COIN_RIGHT, COIN_TOP);
-		gear(g);
+		drawGear(g);
 
 		awningPanel(g, SKIN_PANEL, "블록 스킨", LIFT);
 		for (int i = 0; i < Skin.values().length; i++)
@@ -154,7 +154,7 @@ class ShopScreen extends DesignPanel {
 		if (!status.isEmpty()) {
 			int w = textWidth(g, status, 36) + 72;
 			Rectangle r = new Rectangle(DESIGN_W / 2 - w / 2, STATUS_TOP, w, STATUS_H);
-			box(g, r, 26, Ui.DARK_CARD, Ui.DARK_CARD_BORDER, 8, 7, Ui.SHADOW);
+			box(g, r, 26, Theme.DARK_CARD, Theme.DARK_CARD_BORDER, 8, 7, Theme.SHADOW);
 			textInBox(g, status, r, 36, Color.WHITE);
 		}
 		guide(g);
@@ -163,7 +163,7 @@ class ShopScreen extends DesignPanel {
 	/** 고른 줄은 연노랑 칸에 빨간 테두리를 두른다. */
 	private void cursor(Graphics2D g, Rectangle r, boolean on) {
 		if (on)
-			box(g, r, 16, Ui.LIGHT_YELLOW, Ui.RED, 4, 0, null);
+			box(g, r, 16, Theme.LIGHT_YELLOW, Theme.RED, 4, 0, null);
 	}
 
 	private void skinRow(Graphics2D g, int i) {
@@ -171,7 +171,7 @@ class ShopScreen extends DesignPanel {
 		Rectangle r = rowBounds(0, i);
 		cursor(g, r, col == 0 && row == i);
 
-		text(g, skin.label, r.x + 68, r.y + 22, 36, Ui.TEXT);
+		text(g, skin.label, r.x + 68, r.y + 22, 36, Theme.TEXT);
 		int x = r.x + 266;
 		for (Color c : skin.colors) {
 			box(g, new Rectangle(x, r.y + 29, 32, 32), 7, c, null, 0, 0, null);
@@ -183,7 +183,7 @@ class ShopScreen extends DesignPanel {
 			String label = skin == Wallet.skin() ? "장착 중" : "보유";
 			int w = textWidth(g, label, 28) + 44;
 			Rectangle tag = new Rectangle(right - w, r.y + 17, w, 55);
-			box(g, tag, 26, skin == Wallet.skin() ? Ui.DARK_BROWN : Ui.SUB_TEXT, null, 0, 0, null);
+			box(g, tag, 26, skin == Wallet.skin() ? Theme.DARK_BROWN : Theme.SUB_TEXT, null, 0, 0, null);
 			textInBox(g, label, tag, 28, Color.WHITE);
 		} else {
 			coinPill(g, right, r.y + 13, String.valueOf(skin.price), 30, 30, 64);
@@ -196,8 +196,8 @@ class ShopScreen extends DesignPanel {
 		cursor(g, r, col == 1 && row == i);
 
 		drawImage(g, BOX_ICONS.get(box), new Rectangle(r.x + 60, r.y + 15, 60, 60));
-		text(g, box.label, r.x + 146, r.y + 8, 36, Ui.TEXT);
-		text(g, "아이템 " + box.picks + "개", r.x + 146, r.y + 52, 22, Ui.SUB_TEXT);
+		text(g, box.label, r.x + 146, r.y + 8, 36, Theme.TEXT);
+		text(g, "아이템 " + box.picks + "개", r.x + 146, r.y + 52, 22, Theme.SUB_TEXT);
 		coinPill(g, r.x + r.width - 22, r.y + 13, String.valueOf(box.price), 30, 30, 64);
 	}
 
@@ -212,17 +212,17 @@ class ShopScreen extends DesignPanel {
 			Composite old = g.getComposite();
 			if (count == 0)
 				g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.5f));
-			box(g, card, 16, CARD_FILL, count > 0 ? Ui.BROWN : Ui.DASH, 4, 0, null);
+			box(g, card, 16, CARD_FILL, count > 0 ? Theme.BROWN : Theme.DASH, 4, 0, null);
 			drawImage(g, image(item.icon), new Rectangle(card.x + 14, card.y + 26, 48, 48));
-			text(g, item.label, card.x + 70, card.y + 18, 24, Ui.TEXT);
-			text(g, "x" + count, card.x + 70, card.y + 54, 24, Ui.SUB_TEXT);
+			text(g, item.label, card.x + 70, card.y + 18, 24, Theme.TEXT);
+			text(g, "x" + count, card.x + 70, card.y + 54, 24, Theme.SUB_TEXT);
 			g.setComposite(old);
 		}
 	}
 
 	/** 아래 키 안내 알약. */
 	private void guide(Graphics2D g) {
-		box(g, GUIDE, 37, Ui.CREAM, Ui.BROWN, 5, 5, new Color(168, 105, 63, 230));
+		box(g, GUIDE, 37, Theme.CREAM, Theme.BROWN, 5, 5, Theme.BROWN_SHADOW);
 		int x = GUIDE.x + 33, top = GUIDE.y + 17;
 		String[][] groups = { { "←", "→", "칸 옮기기" }, { "↑", "↓", "고르기" }, { "Enter", "선택 / 구매" }, { "Esc", "뒤로" } };
 		for (String[] group : groups) {
@@ -232,7 +232,7 @@ class ShopScreen extends DesignPanel {
 				x += w + 8;
 			}
 			String label = group[group.length - 1];
-			text(g, label, x, top + 4, 26, Ui.TEXT);
+			text(g, label, x, top + 4, 26, Theme.TEXT);
 			x += textWidth(g, label, 26) + 34;
 		}
 	}

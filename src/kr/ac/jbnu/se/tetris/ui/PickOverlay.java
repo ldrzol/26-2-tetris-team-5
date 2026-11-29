@@ -53,7 +53,7 @@ class PickOverlay extends DesignPanel {
 	private final Attack[] items;
 
 	private final int count;
-	private final Consumer<Integer> onPick;
+	private final transient Consumer<Integer> onPick;
 	private boolean done = false;   // 고르는 것은 한 번만
 
 	PickOverlay(String title, Tetrominoes[] choices, Consumer<Tetrominoes> onPick) {
@@ -99,23 +99,23 @@ class PickOverlay extends DesignPanel {
 		int x = box.x + (box.width - ITEM_ICON) / 2;
 		drawImage(g, image(attack.icon), new Rectangle(x, box.y + ITEM_ICON_TOP, ITEM_ICON, ITEM_ICON));
 
-		textAt(g, attack.label, box.x + box.width / 2.0, box.y + ITEM_LABEL_TOP, ITEM_LABEL_SIZE, Ui.TEXT);
+		textAt(g, attack.label, box.x + box.width / 2.0, box.y + ITEM_LABEL_TOP, ITEM_LABEL_SIZE, Theme.TEXT);
 	}
 
 	@Override
 	void paintDesign(Graphics2D g) {
-		scrim(g);
+		drawScrim(g);
 		darkCard(g, CARD);
 		textAt(g, title, CARD.x + CARD.width / 2.0, TITLE_TOP, TITLE_SIZE, Color.WHITE);
 
 		for (int i = 0; i < count; i++) {
 			Rectangle box = slot(i);
-			box(g, box, 16, Ui.CREAM, Ui.BROWN, SLOT_BORDER, 6, Ui.SHADOW);
+			box(g, box, 16, Theme.CREAM, Theme.BROWN, SLOT_BORDER, 6, Theme.SHADOW);
 			if (pieces != null)
 				preview(g, box, pieces[i], i);       // 칸마다 다른 색으로 보여 준다
 			else
 				item(g, box, items[i]);
-			textAt(g, String.valueOf(i + 1), box.x + box.width / 2.0, KEY_TOP, KEY_SIZE, Ui.YELLOW);
+			textAt(g, String.valueOf(i + 1), box.x + box.width / 2.0, KEY_TOP, KEY_SIZE, Theme.YELLOW);
 		}
 	}
 }
