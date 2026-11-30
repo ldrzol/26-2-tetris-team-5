@@ -4,12 +4,10 @@ import kr.ac.jbnu.se.tetris.game.Board;
 import kr.ac.jbnu.se.tetris.game.GameBoard;
 import kr.ac.jbnu.se.tetris.game.Sfx;
 import kr.ac.jbnu.se.tetris.game.Tetrominoes;
-import kr.ac.jbnu.se.tetris.item.Attack;
 
 import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import javax.swing.Timer;
@@ -20,6 +18,8 @@ import kr.ac.jbnu.se.tetris.network.ItemMessage;
 import kr.ac.jbnu.se.tetris.network.PeerConnection;
 import kr.ac.jbnu.se.tetris.network.MatchResult;
 import kr.ac.jbnu.se.tetris.network.NetworkMatch;
+import kr.ac.jbnu.se.tetris.rule.ItemHand;
+import kr.ac.jbnu.se.tetris.rule.VersusOutcome;
 
 /**
  * 대전 화면. Figma "리팩 - 2인 모드(두 화면)".
@@ -38,8 +38,6 @@ import kr.ac.jbnu.se.tetris.network.NetworkMatch;
  */
 class VersusPanel extends DesignPanel implements NetworkMatch.Listener {
 
-	private static final int TIME_LIMIT = 300;   // 5분
-
 	private static final String LEAVE = "나가기";
 	private static final String STAY = "계속하기";
 
@@ -55,6 +53,9 @@ class VersusPanel extends DesignPanel implements NetworkMatch.Listener {
 	/** 네트워크 대전일 때만 있다. 통신·결과·정산은 NetworkMatch 가 맡는다. AI·로컬 대전은 null. */
 	private final transient NetworkMatch match;
 
+	/** 손패·더미 규칙 (rule.ItemHand). [0] = 왼쪽, [1] = 오른쪽. 두 판이 같이 쓴다. */
+	private final transient ItemHand hands = new ItemHand(2);
+
 	/** 아이템을 쓰는 판의 아이템 진행. AI 대전은 null. */
 	private final transient ItemRound items;
 
@@ -67,7 +68,7 @@ class VersusPanel extends DesignPanel implements NetworkMatch.Listener {
 	private boolean finished = false;
 
 	private String timeText = "05:00";
-	private int remain = TIME_LIMIT;
+	private int remain = VersusOutcome.TIME_LIMIT;
 
 	private final Timer clock = new Timer(1000, e -> tick());
 
@@ -93,7 +94,7 @@ class VersusPanel extends DesignPanel implements NetworkMatch.Listener {
 		this.useItems = match != null || local;
 
 		createParts();
-		items = useItems ? new ItemRound(frame, players, local, match, this::pauseBoards, this::resume,
+		items = useItems ? new ItemRound(frame, hands, players, local, match, this::pauseBoards, this::resume,
 				() -> finished) : null;
 		bindControls();
 		start(aiRival);
@@ -104,7 +105,7 @@ class VersusPanel extends DesignPanel implements NetworkMatch.Listener {
 		for (int p = 0; p < 2; p++) {
 			Board board = newBoard();
 			boolean remote = p == 1 && match != null;
-			players[p] = new PlayerView(p, board, addBoard(board), this::repaint, remote, ours(p), useItems);
+			players[p] = new PlayerView(p, board, addBoard(board), this::repaint, hands, remote, ours(p), useItems);
 			views.add(players[p]);
 		}
 		views.add(new CenterView(() -> timeText, useItems ? keyHands() : new int[0]));
@@ -164,7 +165,7 @@ class VersusPanel extends DesignPanel implements NetworkMatch.Listener {
 	/** 상대 보드는 받아 온 화면을 비추기만 하므로 멈춰 둔다. */
 	private void startNetworkPlay() {
 		board(1).setPaused(true);
-		match.start(TIME_LIMIT, this);   // 받기·끊김 알림·판 보내기·시계는 NetworkMatch 가 (버그 20·21·22)
+		match.start(VersusOutcome.TIME_LIMIT, this);   // 받기·끊김 알림·판 보내기·시계는 NetworkMatch 가 (버그 20·21·22)
 	}
 
 	/**
@@ -190,7 +191,7 @@ class VersusPanel extends DesignPanel implements NetworkMatch.Listener {
 		GameBoard game = board(0).getGame();
 		game.writeVisible(cells, colors);
 		return new BoardStateMessage(cells, colors,
-				game.getLinesRemoved(), game.getScore(), game.isGameOver(), players[0].hand().clone(),
+				game.getLinesRemoved(), game.getScore(), game.isGameOver(), hands.snapshot(0),
 				game.getCombo());
 	}
 
@@ -357,17 +358,14 @@ class VersusPanel extends DesignPanel implements NetworkMatch.Listener {
 		return new String[] { result.name(), result.opposite().name() };
 	}
 
-	/** [버그 18] 승패를 글자 대신 enum 으로 정한다. */
+	/**
+	 * [버그 18] 승패를 글자 대신 enum 으로 정한다. 판정 규칙은 rule.VersusOutcome 이 갖고,
+	 * 네트워크로 주고받는 값(MatchResult)으로 이름만 맞춰 바꾼다. (WIN / LOSE / DRAW 가 같다)
+	 */
 	private MatchResult result() {
-		boolean playerOver = players[0].lost();
-		boolean rivalOver = players[1].lost();
-		if (playerOver != rivalOver)
-			return playerOver ? MatchResult.LOSE : MatchResult.WIN;
-		int mine = players[0].score();
-		int theirs = players[1].score();
-		if (mine == theirs)
-			return MatchResult.DRAW;
-		return mine > theirs ? MatchResult.WIN : MatchResult.LOSE;
+		VersusOutcome outcome = VersusOutcome.decide(players[0].lost(), players[1].lost(),
+				players[0].score(), players[1].score());
+		return MatchResult.valueOf(outcome.name());
 	}
 
 	// 그리기
@@ -385,31 +383,5 @@ class VersusPanel extends DesignPanel implements NetworkMatch.Listener {
 			part.paint(this, g);
 		drawBack(g);
 		drawGear(g);
-	}
-
-	/**
-	 * 자가 점검. java -ea 로 실행한다.
-	 *
-	 * 가방의 한 개가 두 사람에게 가지 않는지 본다. (1P 가 쓴다고 2P 손패가 비면 안 된다)
-	 */
-	public static void main(String[] args) {
-		List<Attack> stock = new ArrayList<>(Arrays.asList(Attack.BOMB, Attack.BOMB, Attack.TINY, Attack.SPEED));
-
-		Attack[][] hands = new Attack[2][PlayerView.HAND_SIZE];
-		hands[0][0] = stock.remove(stock.indexOf(Attack.BOMB));   // 1P 가 시작 아이템으로 고른 것
-		ItemRound.deal(hands, stock, 2);
-
-		int[] dealt = new int[Attack.values().length];
-		for (Attack[] hand : hands)
-			for (Attack item : hand)
-				if (item != null)
-					dealt[item.ordinal()]++;
-
-		assert dealt[Attack.BOMB.ordinal()] == 2 : "폭탄 2개를 가졌는데 나눠 준 수가 다르다";
-		assert dealt[Attack.TINY.ordinal()] == 1 && dealt[Attack.SPEED.ordinal()] == 1
-				: "한 개짜리가 두 번 올라가거나 빠졌다";
-		assert stock.isEmpty() : "자리가 남는데 안 나눠 준 것이 있다";
-
-		System.out.println("ok");
 	}
 }

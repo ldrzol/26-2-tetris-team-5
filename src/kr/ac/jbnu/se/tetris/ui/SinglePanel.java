@@ -3,6 +3,7 @@ package kr.ac.jbnu.se.tetris.ui;
 import kr.ac.jbnu.se.tetris.game.Board;
 import kr.ac.jbnu.se.tetris.game.GameBoard;
 import kr.ac.jbnu.se.tetris.game.Sfx;
+import kr.ac.jbnu.se.tetris.rule.SingleRule;
 import kr.ac.jbnu.se.tetris.save.Ranking;
 import kr.ac.jbnu.se.tetris.save.Settings;
 import kr.ac.jbnu.se.tetris.save.Wallet;
@@ -16,9 +17,6 @@ import javax.swing.Timer;
 
 /** 1인 모드 화면. Figma "리팩 - 1인 모드". */
 class SinglePanel extends DesignPanel {
-
-	/** 이 레벨을 깨면 숨은 레벨(다방향 테트리스)이 열린다. */
-	private static final int HIDDEN_LEVEL = 5;
 
 	// Figma "리팩 - 1인 모드" 수치 (디자인 기준 픽셀)
 	private static final Rectangle BOARD_BOX = new Rectangle(700, 111, 600, 1200);
@@ -73,12 +71,12 @@ class SinglePanel extends DesignPanel {
 		clock.stop();
 		board.setPaused(true);
 		frame.showLevelClear(board.score(), Wallet.awardLevel(level), stats(level), () -> {
-			if (level >= HIDDEN_LEVEL) {            // 숨은 레벨: 다방향 테트리스로 넘어간다
+			if (SingleRule.afterLevelClear(level) == SingleRule.AfterClear.HIDDEN_LEVEL) {   // 다방향 테트리스로 넘어간다
 				frame.showScreen(MainFrame.HIDDEN);
 				return;
 			}
 			board.clearStack();
-			notice = "LEVEL " + (level + 1) + " 시작!";
+			notice = SingleRule.levelStartNotice(level);
 			resume();
 		});
 	}
@@ -94,7 +92,7 @@ class SinglePanel extends DesignPanel {
 		frame.showPick("FEVER!  원하는 블록을 고르세요", shape -> {
 			board.startFever(shape);
 			view.effect(Theme.GOLD, false);
-			say("FEVER! 잠시 점수 2배");
+			say(SingleRule.feverNotice());
 			resume();
 		});
 	}
@@ -124,10 +122,10 @@ class SinglePanel extends DesignPanel {
 	 */
 	private void finish() {
 		int score = board.score();
-		frame.showInput("랭킹에 남길 이름", Settings.playerName, name -> {
+		frame.showInput("랭킹에 남길 이름", Settings.playerName(), name -> {
 			if (name != null) {
 				Settings.setPlayerName(Ranking.clean(name));
-				Ranking.add(Settings.playerName, score);
+				Ranking.add(Settings.playerName(), score);
 			}
 			frame.showGameOver(score, Wallet.award(score), MainFrame.SINGLE, stats(board.getGame().getLevel()));
 		});
@@ -135,7 +133,7 @@ class SinglePanel extends DesignPanel {
 
 	/** 결과 카드의 작은 줄들: 걸린 시간, 레벨, 지운 줄 수. */
 	private String[] stats(int level) {
-		return new String[] { timeText, "Level " + level, "Line  " + board.getGame().getLinesRemoved() };
+		return SingleRule.stats(timeText, level, board.getGame().getLinesRemoved());
 	}
 
 	@Override

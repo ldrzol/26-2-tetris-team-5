@@ -273,6 +273,28 @@ public class GameBoard {
     }
 
     /**
+     * 지금 블록이 그 자리에서 몇 칸 더 내려갈 수 있는지. 0 이면 바닥에 닿은 것이다.
+     * 고스트를 그릴 때와 락 딜레이를 시작할지 정할 때 같이 쓴다.
+     */
+    public int dropDistance() {
+        if (piece.type() == Tetrominoes.NoShape)
+            return 0;
+        int distance = 0;
+        while (canDropBy(distance + 1))
+            distance++;
+        return distance;
+    }
+
+    private boolean canDropBy(int rows) {
+        for (int i = 0; i < piece.count(); i++) {
+            int y = piece.cellY(i) - rows;
+            if (y < 0 || !field.isEmptyAt(piece.cellX(i), y))
+                return false;
+        }
+        return true;
+    }
+
+    /**
      * 지금 화면에 보이는 칸들을 한 줄로 편다. 쌓인 칸 위에 떨어지는 블록까지 찍어 넣는다.
      *
      * 상대에게 보낼 화면을 만들 때 쓴다. 두 배열은 WIDTH * HEIGHT 길이여야 한다.
@@ -409,7 +431,7 @@ public class GameBoard {
         int[] c = randomStackedCell();
         if (c == null)
             return false;
-        for (int[] o : Gimmick.randomBlastOffsets())
+        for (int[] o : EraseShape.randomOffsets())
             eraseCell(c[0] + o[0], c[1] + o[1]);
         return true;
     }

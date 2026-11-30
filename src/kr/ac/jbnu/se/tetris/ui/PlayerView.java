@@ -4,6 +4,7 @@ import kr.ac.jbnu.se.tetris.game.Board;
 import kr.ac.jbnu.se.tetris.game.GameBoard;
 import kr.ac.jbnu.se.tetris.item.Attack;
 import kr.ac.jbnu.se.tetris.network.BoardStateMessage;
+import kr.ac.jbnu.se.tetris.rule.ItemHand;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -18,9 +19,6 @@ import javax.swing.Timer;
  * 네트워크 대전의 상대 쪽은 받아 온 화면을 비추기만 한다(remote). 그때 점수·줄·콤보도 받아 온 값을 쓴다.
  */
 final class PlayerView implements VersusPart {
-
-	/** 손에 들 수 있는 아이템 수. 고르는 키 수(GameKeys.ITEM_SELECT)와 같다. */
-	static final int HAND_SIZE = 3;
 
 	/** 아이템을 쓰거나 받았을 때 아이템 칸에 글자를 띄우고 칸을 반짝이는 시간(ms). */
 	private static final int NOTICE_MS = 1500;
@@ -69,8 +67,8 @@ final class PlayerView implements VersusPart {
 	/** 아이템 칸을 그리는 판인지. (AI 대전은 아이템을 쓰지 않는다) */
 	private final boolean showItems;
 
-	private final Attack[] hand = new Attack[HAND_SIZE];
-	private int picked = 0;
+	/** 손패와 고른 칸. 규칙은 rule.ItemHand 가 갖고, 여기서는 index 쪽 줄만 다룬다. */
+	private final ItemHand items;
 	private int itemsUsed = 0;
 
 	private String notice;
@@ -83,9 +81,10 @@ final class PlayerView implements VersusPart {
 	private int remoteCombo = -1;
 	private boolean remoteOver = false;
 
-	PlayerView(int index, Board board, BoardView view, Runnable onChange,
+	PlayerView(int index, Board board, BoardView view, Runnable onChange, ItemHand items,
 			boolean remote, boolean controlled, boolean showItems) {
 		this.index = index;
+		this.items = items;
 		this.board = board;
 		this.view = view;
 		this.onChange = onChange;
@@ -129,7 +128,7 @@ final class PlayerView implements VersusPart {
 	void mirror(BoardStateMessage state) {
 		board.getGame().applyRemoteState(state.cells, state.colors);
 		if (state.hand != null)
-			System.arraycopy(state.hand, 0, hand, 0, Math.min(HAND_SIZE, state.hand.length));
+			items.showRemote(index, state.hand);
 		remoteCombo = state.combo;
 		remoteScore = state.score;
 		remoteLines = state.linesRemoved;
@@ -139,36 +138,29 @@ final class PlayerView implements VersusPart {
 
 	// 손패
 
-	/** 손패를 그대로 넘긴다. (나눠 주기·네트워크 보내기용, 고치면 손패가 바뀐다) */
-	Attack[] hand() {
-		return hand;
-	}
-
 	int picked() {
-		return picked;
+		return items.pickedSlot(index);
 	}
 
 	void select(int slot) {
-		picked = slot;
+		items.select(index, slot);
 		onChange.run();
 	}
 
 	/** 칸의 아이템을 꺼낸다. 비어 있으면 null. */
 	Attack take(int slot) {
-		Attack item = hand[slot];
-		hand[slot] = null;
+		Attack item = items.take(index, slot);
 		onChange.run();
 		return item;
 	}
 
 	/** 빈 칸에 아이템을 올린다. 칸이 다 차 있으면 false. */
 	boolean give(Attack item) {
-		for (int i = 0; i < HAND_SIZE; i++)
-			if (hand[i] == null) {
-				hand[i] = item;
-				notice("+ " + item.label, i);
-				return true;
-			}
+		int slot = items.place(index, item);
+		if (slot >= 0) {
+			notice("+ " + item.label, slot);
+			return true;
+		}
 		notice("가방으로: " + item.label, -1);   // 손패가 차서 가방에만 들어갔다
 		return false;
 	}
@@ -199,7 +191,7 @@ final class PlayerView implements VersusPart {
 	/** 아이템 칸 세 개를 ITEM 상자 가운데에 한 줄로 늘어놓는다. */
 	static Rectangle itemSlot(int player, int slot) {
 		Rectangle box = ITEM_BOX[player];
-		int total = HAND_SIZE * ITEM_SLOT + (HAND_SIZE - 1) * ITEM_SLOT_GAP;
+		int total = ItemHand.HAND_SIZE * ITEM_SLOT + (ItemHand.HAND_SIZE - 1) * ITEM_SLOT_GAP;
 		int x = box.x + (box.width - total) / 2 + slot * (ITEM_SLOT + ITEM_SLOT_GAP);
 		return new Rectangle(x, box.y + ITEM_SLOT_DROP, ITEM_SLOT, ITEM_SLOT);
 	}
@@ -236,7 +228,7 @@ final class PlayerView implements VersusPart {
 	/** 손에 든 아이템 세 칸과 그 아래 한 줄. */
 	private void items(DesignPanel d, Graphics2D g) {
 		d.parts.awningPanel(g, ITEM_BOX[index], "ITEM");
-		for (int i = 0; i < HAND_SIZE; i++)
+		for (int i = 0; i < ItemHand.HAND_SIZE; i++)
 			itemSlot(d, g, i);
 		Rectangle box = ITEM_BOX[index];
 		itemLabel(d, g, box.x + box.width / 2.0, box.y + (double) ITEM_LABEL_DROP);
@@ -246,11 +238,12 @@ final class PlayerView implements VersusPart {
 	private void itemSlot(DesignPanel d, Graphics2D g, int slot) {
 		Rectangle r = itemSlot(index, slot);
 		boolean flash = noticeOn() && slot == noticeSlot;
-		boolean chosen = controlled && slot == picked;
+		boolean chosen = controlled && slot == picked();
 		Color border = chosen ? Theme.RED : Theme.DASH;
 		d.pen.box(g, r, 12, flash ? Theme.YELLOW : Color.WHITE, border, chosen ? 5 : 3, 0, null);
-		if (hand[slot] != null)
-			d.pen.drawImage(g, DesignPainter.image(hand[slot].icon), centered(r, ITEM_ICON));
+		Attack item = items.get(index, slot);
+		if (item != null)
+			d.pen.drawImage(g, DesignPainter.image(item.icon), centered(r, ITEM_ICON));
 	}
 
 	/** 칸 아래 한 줄: 알림이 떠 있으면 알림, 아니면 고른 아이템 이름. (상대 가방은 이름을 숨긴다) */
@@ -263,7 +256,7 @@ final class PlayerView implements VersusPart {
 			d.pen.textAt(g, "상대 가방", centerX, top, ITEM_SIZE, Theme.SUB_TEXT);
 			return;
 		}
-		Attack chosen = hand[picked];
+		Attack chosen = items.pickedItem(index);
 		if (chosen == null)
 			d.pen.textAt(g, "-", centerX, top, ITEM_SIZE, Theme.SUB_TEXT);
 		else

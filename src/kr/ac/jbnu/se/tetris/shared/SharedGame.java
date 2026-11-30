@@ -1,9 +1,10 @@
 package kr.ac.jbnu.se.tetris.shared;
 
-import kr.ac.jbnu.se.tetris.game.Shape;
-import kr.ac.jbnu.se.tetris.game.Tetrominoes;
+import kr.ac.jbnu.se.tetris.game.HoldSlot;
 import kr.ac.jbnu.se.tetris.game.PieceQueue;
 import kr.ac.jbnu.se.tetris.game.Playfield;
+import kr.ac.jbnu.se.tetris.game.Shape;
+import kr.ac.jbnu.se.tetris.game.Tetrominoes;
 
 public class SharedGame implements SharedState {
     public static final int WIDTH = 14;
@@ -16,6 +17,9 @@ public class SharedGame implements SharedState {
     /** getWinner()가 무승부일 때 돌려주는 값. */
     public static final int DRAW = -1;
 
+    /** 땅따먹기 블록은 색을 따로 쓰지 않으므로 PieceQueue 의 색 종류는 1개다. */
+    private static final int COLOR_COUNT = 1;
+
     /** 벽 킥 때 밀어 보는 칸 수 (제자리 -> 왼쪽 1 -> 오른쪽 1 -> 왼쪽 2 -> 오른쪽 2). */
     private static final int[] KICKS = {0, -1, 1, -2, 2};
 
@@ -27,17 +31,14 @@ public class SharedGame implements SharedState {
         int x;
         int y;
         int score;
-        /** 7-bag 주머니와 다음 블록. 1인 모드와 같은 PieceQueue 를 쓴다. (색은 안 써서 1가지) */
-        final PieceQueue queue = new PieceQueue(1);
+        /** 7-bag 로 다음 블록을 공급하고, 미리 보여 줄 다음 블록도 들고 있다. */
+        final PieceQueue queue = new PieceQueue(COLOR_COUNT);
+        /** [홀드] 저장해 둔 블록과, 이번 블록에서 홀드를 이미 썼는지(잠금). */
+        final HoldSlot hold = new HoldSlot();
         /** [고정 지연] 바닥에 닿은 채로 지나간 칸 수. */
         int groundTicks;
-        /** [홀드] 저장해 둔 블록. 없으면 NoShape. */
-        Tetrominoes held = Tetrominoes.NoShape;
-        /** [홀드] 이번 블록에서 아직 홀드를 안 썼는지. */
-        boolean canHold = true;
     }
 
-    /** 쌓인 칸. 1인 모드와 같은 Playfield 를 쓴다 (가로만 14칸). */
     private final Playfield field = new Playfield(WIDTH, HEIGHT);
     private final Player[] players = {new Player(), new Player()};
     private boolean gameOver = false;
@@ -51,7 +52,7 @@ public class SharedGame implements SharedState {
         for (Player player : players) {
             player.score = 0;
             player.queue.clear();
-            player.held = Tetrominoes.NoShape;
+            player.hold.clear();
         }
         gameOver = false;
         spawn(0);
@@ -175,17 +176,18 @@ public class SharedGame implements SharedState {
     }
 
     private boolean canPlace(Shape shape, int px, int py) {
-        return field.canPlace(shape, px, py);   // 판 안·빈 칸 검사는 Playfield 를 그대로 쓴다
+        return field.canPlace(shape, px, py);
     }
+
     /** 다음 블록을 꺼내 나올 자리에 둔다. 막혔으면 게임 끝. */
     private void spawn(int p) {
         Player player = players[p];
         if (player.queue.nextShape() == Tetrominoes.NoShape) {
-            player.queue.advance();   // 맨 처음에는 다음 블록이 없으니 먼저 하나 뽑는다
+            player.queue.advance();
         }
         Tetrominoes type = player.queue.nextShape();
-        player.queue.advance();       // 7-bag 은 PieceQueue 를 그대로 쓴다
-        player.canHold = true;   // [홀드] 새 블록이 나오면 다시 홀드할 수 있다
+        player.queue.advance();
+        player.hold.unlock();   // [홀드] 새 블록이 나오면 다시 홀드할 수 있다
         enter(p, type);
     }
 
@@ -203,7 +205,6 @@ public class SharedGame implements SharedState {
         }
     }
 
-
     /** p번 사람의 다음 블록 (화면에 미리 보여 주기용). */
     public Tetrominoes nextType(int p) {
         return players[p].queue.nextShape();
@@ -212,22 +213,22 @@ public class SharedGame implements SharedState {
     /** [홀드] 지금 블록을 저장해 두고, 저장해 둔 블록(없으면 다음 블록)을 꺼낸다. 블록 하나에 한 번만 된다. */
     public void hold(int p) {
         Player player = players[p];
-        if (gameOver || !player.canHold || player.shape.getShape() == Tetrominoes.NoShape) {
+        if (gameOver || player.hold.isLocked() || player.shape.getShape() == Tetrominoes.NoShape) {
             return;
         }
-        Tetrominoes saved = player.held;
-        player.held = player.shape.getShape();
+        Tetrominoes saved = player.hold.shape();
+        Tetrominoes current = player.shape.getShape();
         if (saved == Tetrominoes.NoShape) {
             spawn(p);
         } else {
             enter(p, saved);
         }
-        player.canHold = false;
+        player.hold.store(current, 0);   // 새 블록이 나온 뒤에 잠가야 이번 블록에서 또 못 쓴다
     }
 
     /** [홀드] p번 사람이 저장해 둔 블록. 없으면 NoShape. */
     public Tetrominoes holdType(int p) {
-        return players[p].held;
+        return players[p].hold.shape();
     }
 
     /** [고스트] 지금 블록을 바로 떨어뜨리면 몇 칸 내려가는지. 떨어질 자리를 흐리게 그릴 때 쓴다. */
@@ -248,7 +249,7 @@ public class SharedGame implements SharedState {
         for (int i = 0; i < PIECE_CELLS; i++) {
             int x = player.x + player.shape.x(i);
             int y = player.y - player.shape.y(i);
-            field.set(x, y, player.shape.getShape(), 0);   // 색 번호는 땅따먹기에서 안 써서 0
+            field.set(x, y, player.shape.getShape(), 0);
         }
         player.score += clearLines();
 
@@ -271,12 +272,13 @@ public class SharedGame implements SharedState {
             spawn(p);
         }
     }
+
     private int clearLines() {
         int cleared = 0;
         int y = 0;
         while (y < HEIGHT) {
             if (field.isRowFull(y)) {
-                field.removeRow(y);      // 줄 검사·지우기는 Playfield 를 그대로 쓴다
+                field.removeRow(y);
                 cleared++;
             } else {
                 y++;

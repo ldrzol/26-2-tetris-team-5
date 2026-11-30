@@ -54,9 +54,9 @@ class SettingsScreen extends DesignPanel {
 
 	private final transient Runnable onBack;
 
-	private int sfx = Settings.sfx;
-	private boolean ghost = Settings.ghost, grid = Settings.grid;
-	private int[][] keys = Settings.copy(Settings.keys);
+	private int sfx = Settings.sfx();
+	private boolean ghost = Settings.ghost(), grid = Settings.grid();
+	private int[][] keys = Settings.keysCopy();
 
 	/** 새 키를 기다리는 칸. (줄 * 2 + 열), 없으면 -1 */
 	private int waiting = -1;
@@ -84,7 +84,7 @@ class SettingsScreen extends DesignPanel {
 			onClick(toggleHalf(toggle(row), false), () -> setSwitch(r, false));
 		}
 
-		for (int i = 0; i < Settings.ACTIONS.length; i++)
+		for (int i = 0; i < Settings.ACTION_COUNT; i++)
 			for (int c = 0; c < 2; c++) {
 				final int cell = i * 2 + c;
 				onClick(keyColumn(i, c), () -> waitForKey(cell));
@@ -150,7 +150,7 @@ class SettingsScreen extends DesignPanel {
 		for (int i = 0; i < keys.length; i++)
 			for (int c = 0; c < 2; c++)
 				if (i * 2 + c != cell && keys[i][c] == code)
-					return (c + 1) + "P " + Settings.ACTIONS[i];
+					return (c + 1) + "P " + Settings.actionName(i);
 		return GameKeys.reservedUse(code);
 	}
 
@@ -163,7 +163,7 @@ class SettingsScreen extends DesignPanel {
 		sfx = Settings.DEFAULT_VOLUME;
 		ghost = Settings.DEFAULT_GHOST;
 		grid = Settings.DEFAULT_GRID;
-		keys = Settings.copy(Settings.DEFAULT_KEYS);
+		keys = Settings.defaultKeys();
 		waiting = -1;
 		warning = null;
 		repaint();
@@ -243,15 +243,15 @@ class SettingsScreen extends DesignPanel {
 		badge(g, COL_X[1], "2P", Theme.BLUE);
 		parts.dashed(g, TABLE_X, TABLE_TOP + HEAD_H, TABLE_W);
 
-		for (int i = 0; i < Settings.ACTIONS.length; i++) {
+		for (int i = 0; i < Settings.ACTION_COUNT; i++) {
 			int top = rowTop(i);
-			pen.text(g, Settings.ACTIONS[i], TABLE_X, top + 14, 38, Theme.TEXT);
+			pen.text(g, Settings.actionName(i), TABLE_X, top + 14, 38, Theme.TEXT);
 			for (int c = 0; c < 2; c++)
 				cap(g, COL_X[c] + COL_W / 2, top + 9, GameKeys.keyName(keys[i][c]), waiting == i * 2 + c);
 			parts.dashed(g, TABLE_X, top + ROW_H, TABLE_W);
 		}
 
-		int pauseTop = rowTop(Settings.ACTIONS.length);
+		int pauseTop = rowTop(Settings.ACTION_COUNT);
 		pen.text(g, "일시 정지", TABLE_X, pauseTop + 14, 38, Theme.TEXT);
 		cap(g, (COL_X[0] + COL_X[1] + COL_W) / 2, pauseTop + 9, "Esc", false);
 
@@ -261,7 +261,7 @@ class SettingsScreen extends DesignPanel {
 		boolean busy = waiting >= 0;
 		parts.keycap(g, new Rectangle(bar.x + 16, bar.y + 10, 52, 36), "…", 20, busy);
 		String hint = warning != null ? warning
-				: busy ? (waiting % 2 + 1) + "P " + Settings.ACTIONS[waiting / 2] + " 키를 바꾸는 중 - 새 키를 누르세요 (취소: Esc)"
+				: busy ? (waiting % 2 + 1) + "P " + Settings.actionName(waiting / 2) + " 키를 바꾸는 중 - 새 키를 누르세요 (취소: Esc)"
 						: "바꿀 키 칸을 누른 뒤 새 키를 누르세요";
 		pen.text(g, hint, bar.x + 82, bar.y + 12, 25, warning != null ? Theme.RED : Theme.TEXT);
 	}

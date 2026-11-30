@@ -131,7 +131,7 @@ class BoardView extends JPanel {
 		GameBoard game = board.getGame();
 		Graphics2D g = boardSpace(g0, game);
 
-		if (Settings.grid)                 // [설정] 그리드 표시
+		if (Settings.grid())                 // [설정] 그리드 표시
 			drawGrid(g);
 		drawStack(g, game);
 		if (!game.getGimmick().hidesPiece())   // [기믹] INVISIBLE 이면 블록과 고스트를 둘 다 숨긴다
@@ -203,7 +203,7 @@ class BoardView extends JPanel {
 		Tetrominoes type = game.currentType();
 		if (type == Tetrominoes.NoShape)
 			return;
-		if (Settings.ghost) {
+		if (Settings.ghost()) {
 			Graphics2D ghost = (Graphics2D) g.create();
 			ghost.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, GHOST_ALPHA));
 			drawFalling(ghost, game, board.dropDistance());

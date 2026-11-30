@@ -54,13 +54,13 @@ public final class Sfx {
 
 	/** 소리 하나를 낸다. 볼륨이 0이거나 장치가 없으면 아무 일도 안 한다. */
 	public static void play(Sound sound) {
-		if (broken || Settings.sfx <= 0)
+		if (broken || Settings.sfx() <= 0)
 			return;
 		try {
 			Clip clip = CLIPS.computeIfAbsent(sound, Sfx::load);
 			if (clip == null)
 				return;
-			volume(clip, Settings.sfx);
+			volume(clip, Settings.sfx());
 			clip.stop();
 			clip.setFramePosition(0);
 			clip.start();
