@@ -182,6 +182,6 @@ final class ItemRound {
 		}
 		Tetrominoes current = mine.currentType();
 		boolean took = mine.replaceCurrentPiece(item.piece);
-		match.replySwap(took ? current : Tetrominoes.NoShape);
+		match.replySwap(took ? current : Tetrominoes.NO_SHAPE);
 	}
 }

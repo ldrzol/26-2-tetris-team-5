@@ -137,7 +137,7 @@ public class GameBoard {
      * 그 자리에 안 들어가면 좌우로 밀어 보고, 그래도 안 되면 바꾸지 않는다.
      */
     public boolean replaceCurrentPiece(Tetrominoes shape) {
-        if (!canControl() || shape == Tetrominoes.NoShape || shape == Tetrominoes.GarbageShape)
+        if (!canControl() || shape == Tetrominoes.NO_SHAPE || shape == Tetrominoes.GARBAGE_SHAPE)
             return false;
         return piece.replaceWith(field, shape);
     }
@@ -277,7 +277,7 @@ public class GameBoard {
      * 고스트를 그릴 때와 락 딜레이를 시작할지 정할 때 같이 쓴다.
      */
     public int dropDistance() {
-        if (piece.type() == Tetrominoes.NoShape)
+        if (piece.type() == Tetrominoes.NO_SHAPE)
             return 0;
         int distance = 0;
         while (canDropBy(distance + 1))
@@ -328,7 +328,7 @@ public class GameBoard {
         pieceQueue.setNext(shape);
     }
 
-    /** 보관해 둔 블록. 비어 있으면 NoShape. */
+    /** 보관해 둔 블록. 비어 있으면 NO_SHAPE. */
     public Tetrominoes holdType() {
         return holdSlot.shape();
     }

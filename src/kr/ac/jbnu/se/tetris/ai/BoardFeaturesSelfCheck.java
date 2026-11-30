@@ -38,12 +38,12 @@ public class BoardFeaturesSelfCheck {
         int width = GameBoard.WIDTH;
         int height = GameBoard.HEIGHT;
         Tetrominoes[] board = new Tetrominoes[width * height];
-        Arrays.fill(board, Tetrominoes.NoShape);
+        Arrays.fill(board, Tetrominoes.NO_SHAPE);
         for (int i = 0; i < rows.length; i++) {
             int y = rows.length - 1 - i;
             for (int x = 0; x < width; x++) {
                 if (rows[i].charAt(x) == '#') {
-                    board[y * width + x] = Tetrominoes.ZShape;
+                    board[y * width + x] = Tetrominoes.Z_SHAPE;
                 }
             }
         }

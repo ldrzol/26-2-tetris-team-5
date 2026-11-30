@@ -60,7 +60,7 @@ class SharedBoardView extends JPanel {
 		for (int y = 0; y < SharedGame.HEIGHT; y++)
 			for (int x = 0; x < SharedGame.WIDTH; x++) {
 				Tetrominoes shape = state.shapeAt(x, y);
-				if (shape != Tetrominoes.NoShape)
+				if (shape != Tetrominoes.NO_SHAPE)
 					drawCell(g, x, y, shape);
 			}
 	}
@@ -68,7 +68,7 @@ class SharedBoardView extends JPanel {
 	/** p 의 떨어지는 블록. 칸을 칠하고 그 사람 색으로 테두리를 두른다. */
 	private void drawPiece(Graphics2D g, int p) {
 		Tetrominoes type = state.pieceType(p);
-		if (type == Tetrominoes.NoShape)
+		if (type == Tetrominoes.NO_SHAPE)
 			return;
 		g.setColor(OWNER[p]);
 		g.setStroke(new BasicStroke(Math.max(2f, cellW() / 8f)));
@@ -82,7 +82,7 @@ class SharedBoardView extends JPanel {
 
 	/** 모양 순서(Z, S, I, T, O, L, J)가 스킨 색 번호와 같다. 쓰레기 줄은 회색. */
 	private void drawCell(Graphics g, int x, int y, Tetrominoes shape) {
-		int colorId = shape == Tetrominoes.GarbageShape ? -1 : shape.ordinal() - 1;
+		int colorId = shape == Tetrominoes.GARBAGE_SHAPE ? -1 : shape.ordinal() - 1;
 		BoardView.drawTile(g, x * cellW(), screenY(y), cellW(), cellH(), colorId);
 	}
 }

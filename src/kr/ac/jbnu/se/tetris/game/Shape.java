@@ -6,18 +6,18 @@ public class Shape {
 
 	/** Tetrominoes 순서대로 적은 네 칸의 상대 좌표. 모양을 늘리면 여기도 한 줄 늘려야 한다. */
 	private static final int[][][] COORDS = {
-			{ { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 } },      // NoShape
-			{ { 0, -1 }, { 0, 0 }, { -1, 0 }, { -1, 1 } },   // ZShape
-			{ { 0, -1 }, { 0, 0 }, { 1, 0 }, { 1, 1 } },     // SShape
-			{ { 0, -1 }, { 0, 0 }, { 0, 1 }, { 0, 2 } },     // LineShape
-			{ { -1, 0 }, { 0, 0 }, { 1, 0 }, { 0, 1 } },     // TShape
-			{ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } },      // SquareShape
-			{ { -1, -1 }, { 0, -1 }, { 0, 0 }, { 0, 1 } },   // LShape
-			{ { 1, -1 }, { 0, -1 }, { 0, 0 }, { 0, 1 } },    // MirroredLShape
-			{ { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 } },      // GarbageShape (쌓인 칸 전용, 조작하지 않는다)
+			{ { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 } },      // NO_SHAPE
+			{ { 0, -1 }, { 0, 0 }, { -1, 0 }, { -1, 1 } },   // Z_SHAPE
+			{ { 0, -1 }, { 0, 0 }, { 1, 0 }, { 1, 1 } },     // S_SHAPE
+			{ { 0, -1 }, { 0, 0 }, { 0, 1 }, { 0, 2 } },     // LINE_SHAPE
+			{ { -1, 0 }, { 0, 0 }, { 1, 0 }, { 0, 1 } },     // T_SHAPE
+			{ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } },      // SQUARE_SHAPE
+			{ { -1, -1 }, { 0, -1 }, { 0, 0 }, { 0, 1 } },   // L_SHAPE
+			{ { 1, -1 }, { 0, -1 }, { 0, 0 }, { 0, 1 } },    // MIRRORED_L_SHAPE
+			{ { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 } },      // GARBAGE_SHAPE (쌓인 칸 전용, 조작하지 않는다)
 	};
 
-	/** 뽑을 수 있는 모양은 ZShape(1) ~ MirroredLShape(7). */
+	/** 뽑을 수 있는 모양은 Z_SHAPE(1) ~ MIRRORED_L_SHAPE(7). */
 	private static final int PICKABLE = 7;
 
 	private static final Random RANDOM = new Random();
@@ -31,7 +31,7 @@ public class Shape {
 	private int[][] coords = new int[4][2];
 
 	public Shape() {
-		setShape(Tetrominoes.NoShape);
+		setShape(Tetrominoes.NO_SHAPE);
 	}
 
 	/** 이 블록이 몇 칸짜리인지. */
@@ -106,7 +106,7 @@ public class Shape {
 	 * (붙인 덩어리는 네모가 둘이라도 모양이 달라지므로 그냥 돌린다)
 	 */
 	private Shape rotate(int dir) {
-		if (pieceShape == Tetrominoes.SquareShape && size() == 4)
+		if (pieceShape == Tetrominoes.SQUARE_SHAPE && size() == 4)
 			return this;
 
 		Shape result = new Shape();
@@ -122,15 +122,15 @@ public class Shape {
 	/** 자가 점검. java -ea 로 실행한다. */
 	public static void main(String[] args) {
 		Shape t = new Shape();
-		t.setShape(Tetrominoes.TShape);
+		t.setShape(Tetrominoes.T_SHAPE);
 		assert t.size() == 4 : "기본 블록은 네 칸이다";
 
 		Shape line = new Shape();
-		line.setShape(Tetrominoes.LineShape);
+		line.setShape(Tetrominoes.LINE_SHAPE);
 
 		Shape twin = t.joinedWith(line, 3);
 		assert twin.size() == 8 : "붙인 덩어리는 여덟 칸이다";
-		assert twin.getShape() == Tetrominoes.TShape : "모양 이름은 앞 블록 것을 쓴다";
+		assert twin.getShape() == Tetrominoes.T_SHAPE : "모양 이름은 앞 블록 것을 쓴다";
 		assert t.size() == 4 && line.size() == 4 : "붙여도 원래 블록은 그대로여야 한다";
 
 		// 붙인 칸이 dx 만큼 옆으로 간다
@@ -140,7 +140,7 @@ public class Shape {
 
 		// 네모를 혼자 돌리면 그대로, 붙여 놓으면 실제로 돌아야 한다
 		Shape square = new Shape();
-		square.setShape(Tetrominoes.SquareShape);
+		square.setShape(Tetrominoes.SQUARE_SHAPE);
 		assert square.rotateRight() == square : "네모 한 개는 돌려도 그대로다";
 		assert square.joinedWith(square, 3).rotateRight().size() == 8 : "붙인 네모는 돌아야 한다";
 

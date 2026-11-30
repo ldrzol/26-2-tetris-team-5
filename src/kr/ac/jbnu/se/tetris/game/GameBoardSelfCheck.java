@@ -43,7 +43,7 @@ public class GameBoardSelfCheck {
 			bag.add(g.currentType());
 		}
 		check(bag.stream().distinct().count() == 7, "7bag 안에 중복이 있음: " + bag);
-		check(!bag.contains(Tetrominoes.NoShape) && !bag.contains(Tetrominoes.GarbageShape),
+		check(!bag.contains(Tetrominoes.NO_SHAPE) && !bag.contains(Tetrominoes.GARBAGE_SHAPE),
 				"나오면 안 되는 블록이 섞임: " + bag);
 	}
 
@@ -107,10 +107,10 @@ public class GameBoardSelfCheck {
 
 		for (int y = 0; y < GameBoard.HEIGHT; y++)
 			for (int x = 0; x < GameBoard.WIDTH; x++)
-				check(g.shapeAt(x, y) == Tetrominoes.NoShape, "판을 비웠는데 블록이 남음");
+				check(g.shapeAt(x, y) == Tetrominoes.NO_SHAPE, "판을 비웠는데 블록이 남음");
 		check(g.getScore() == before, "판을 비웠더니 점수가 바뀜: " + g.getScore());
 		check(g.getLevel() == level, "판을 비웠더니 레벨이 바뀜: " + g.getLevel());
-		check(g.currentType() != Tetrominoes.NoShape, "판을 비운 뒤 새 블록이 안 나옴");
+		check(g.currentType() != Tetrominoes.NO_SHAPE, "판을 비운 뒤 새 블록이 안 나옴");
 	}
 
 	/** 스킨마다 보드가 쓰는 색 수를 다 갖춰야 한다. 모자라면 그리다가 범위를 벗어난다. */
@@ -127,17 +127,17 @@ public class GameBoardSelfCheck {
 		g.getGimmick().apply(Attack.LOCK);
 
 		g.hardDrop();                       // 굳힌 뒤에 다음 블록이 나오면 안 된다
-		check(g.currentType() == Tetrominoes.NoShape, "잠겼는데 새 블록이 나옴: " + g.currentType());
+		check(g.currentType() == Tetrominoes.NO_SHAPE, "잠겼는데 새 블록이 나옴: " + g.currentType());
 		check(!g.isGameOver(), "블록이 안 나온 것을 게임 오버로 처리함");
 
 		g.tick();                           // 잠겨 있는 동안은 틱이 와도 그대로
-		check(g.currentType() == Tetrominoes.NoShape, "잠긴 동안 틱으로 블록이 나옴");
+		check(g.currentType() == Tetrominoes.NO_SHAPE, "잠긴 동안 틱으로 블록이 나옴");
 
 		for (int i = 0; i < 6; i++)         // NoSpawn 은 6초짜리다
 			g.getGimmick().onSecond();
 
 		g.tick();
-		check(g.currentType() != Tetrominoes.NoShape, "효과가 끝났는데 블록이 안 나옴");
+		check(g.currentType() != Tetrominoes.NO_SHAPE, "효과가 끝났는데 블록이 안 나옴");
 	}
 
 	/** 블록 2개: 여덟 칸짜리 덩어리로 나와서 여덟 칸 그대로 굳어야 한다. */
@@ -180,11 +180,11 @@ public class GameBoardSelfCheck {
 		GameBoard g = new GameBoard();
 		g.spawn();
 
-		check(g.replaceCurrentPiece(Tetrominoes.TShape), "교환이 거절됨");
-		check(g.currentType() == Tetrominoes.TShape, "블록이 안 바뀜: " + g.currentType());
+		check(g.replaceCurrentPiece(Tetrominoes.T_SHAPE), "교환이 거절됨");
+		check(g.currentType() == Tetrominoes.T_SHAPE, "블록이 안 바뀜: " + g.currentType());
 
-		check(!g.replaceCurrentPiece(Tetrominoes.NoShape), "빈 모양으로도 바꿔 줌");
-		check(g.currentType() == Tetrominoes.TShape, "거절했는데 블록이 바뀜: " + g.currentType());
+		check(!g.replaceCurrentPiece(Tetrominoes.NO_SHAPE), "빈 모양으로도 바꿔 줌");
+		check(g.currentType() == Tetrominoes.T_SHAPE, "거절했는데 블록이 바뀜: " + g.currentType());
 	}
 
 	/** 회전 고정: 저절로 도는 회전은 '회전 불가' 기믹에 막히지 않아야 한다. */
@@ -196,7 +196,7 @@ public class GameBoardSelfCheck {
 		// 몇 칸 내려 자리를 만들고, 교체가 됐는지까지 확인해야 점검이 흔들리지 않는다.
 		for (int i = 0; i < 3; i++)
 			g.moveDown();
-		check(g.replaceCurrentPiece(Tetrominoes.LineShape), "일자 블록으로 못 바꿈");
+		check(g.replaceCurrentPiece(Tetrominoes.LINE_SHAPE), "일자 블록으로 못 바꿈");
 
 		g.getGimmick().apply(Attack.NO_ROTATE);
 		for (int i = 0; i < 3; i++)
@@ -215,10 +215,10 @@ public class GameBoardSelfCheck {
 		for (int i = 0; i < 20; i++) {          // 나오는 모양이 무작위라 여러 번 돌려 본다
 			GameBoard g = new GameBoard();
 			Tetrominoes[] shapes = new Tetrominoes[GameBoard.WIDTH * GameBoard.HEIGHT];
-			java.util.Arrays.fill(shapes, Tetrominoes.NoShape);
+			java.util.Arrays.fill(shapes, Tetrominoes.NO_SHAPE);
 			int top = GameBoard.HEIGHT - 1;
 			for (int x = 5; x < GameBoard.WIDTH; x++)   // 블록 나오는 자리만 막고 왼쪽은 비워 둔다
-				shapes[top * GameBoard.WIDTH + x] = Tetrominoes.GarbageShape;
+				shapes[top * GameBoard.WIDTH + x] = Tetrominoes.GARBAGE_SHAPE;
 			g.applyRemoteState(shapes, new int[shapes.length]);
 
 			check(!g.spawn(), "자리가 막혔는데 블록이 나옴: " + g.currentType());
@@ -231,7 +231,7 @@ public class GameBoardSelfCheck {
 		for (int i = 0; i < 30; i++) {
 			GameBoard g = new GameBoard();
 			Tetrominoes[] shapes = new Tetrominoes[GameBoard.WIDTH * GameBoard.HEIGHT];
-			java.util.Arrays.fill(shapes, Tetrominoes.GarbageShape);
+			java.util.Arrays.fill(shapes, Tetrominoes.GARBAGE_SHAPE);
 			g.applyRemoteState(shapes, new int[shapes.length]);
 
 			int before = countFilled(g);
@@ -249,7 +249,7 @@ public class GameBoardSelfCheck {
 		int n = 0;
 		for (int y = 0; y < GameBoard.HEIGHT; y++)
 			for (int x = 0; x < GameBoard.WIDTH; x++)
-				if (g.shapeAt(x, y) != Tetrominoes.NoShape)
+				if (g.shapeAt(x, y) != Tetrominoes.NO_SHAPE)
 					n++;
 		return n;
 	}
@@ -294,9 +294,9 @@ public class GameBoardSelfCheck {
 			g.finishClear();
 			if (g.takeFever()) {
 				fired++;
-				g.setNext(Tetrominoes.LineShape);
+				g.setNext(Tetrominoes.LINE_SHAPE);
 				g.getGimmick().apply(Attack.SCORE_X2);   // 화면이 하는 일을 대신 한다
-				check(g.nextType() == Tetrominoes.LineShape,
+				check(g.nextType() == Tetrominoes.LINE_SHAPE,
 						"고른 블록이 다음 블록으로 안 들어감: " + g.nextType());
 			}
 			g.spawn();
@@ -313,32 +313,32 @@ public class GameBoardSelfCheck {
 		GameBoard g = new GameBoard();
 		g.spawn();
 		for (int x = 0; x < GameBoard.WIDTH; x++)
-			g.field().set(x, 0, Tetrominoes.SquareShape, 0);
-		g.field().set(0, 1, Tetrominoes.TShape, 3);      // 맨 아랫줄 바로 위에 표시용 블록
+			g.field().set(x, 0, Tetrominoes.SQUARE_SHAPE, 0);
+		g.field().set(0, 1, Tetrominoes.T_SHAPE, 3);      // 맨 아랫줄 바로 위에 표시용 블록
 		g.hardDrop();                                    // 놓는 순간 꽉 찬 줄에 깜빡임이 걸린다
 		check(g.isClearing(), "꽉 찬 줄이 있는데 깜빡임이 안 걸림");
 		g.finishClear();
 		check(!g.isClearing(), "줄을 지운 뒤에도 깜빡임이 남음");
 		check(g.getLinesRemoved() == 1, "지운 줄 수가 1이 아님: " + g.getLinesRemoved());
-		check(g.shapeAt(0, 0) == Tetrominoes.TShape && g.colorAt(0, 0) == 3,
+		check(g.shapeAt(0, 0) == Tetrominoes.T_SHAPE && g.colorAt(0, 0) == 3,
 				"위에 있던 블록이 모양·색과 함께 내려오지 않음: " + g.shapeAt(0, 0));
-		check(g.shapeAt(1, 0) == Tetrominoes.NoShape, "지워진 줄의 다른 칸이 남아 있음");
+		check(g.shapeAt(1, 0) == Tetrominoes.NO_SHAPE, "지워진 줄의 다른 칸이 남아 있음");
 	}
 
 	/** 회전 충돌: 좁은 틈에서는 어느 쪽으로 밀어도 안 들어가므로 회전이 거절되고 블록은 그대로여야 한다. */
 	static void rotationIsBlockedByStackAndWalls() {
 		Playfield f = new Playfield(GameBoard.WIDTH, GameBoard.HEIGHT);
 		ActivePiece open = new ActivePiece();
-		open.begin(Tetrominoes.LineShape, 0);
+		open.begin(Tetrominoes.LINE_SHAPE, 0);
 		open.moveToSpawn(f.width(), f.height());
 		check(open.rotateRight(f), "빈 판에서 회전이 안 됨");
 
 		for (int y = 0; y < 10; y++)
 			for (int x = 0; x < f.width(); x++)
 				if (x != 5)
-					f.set(x, y, Tetrominoes.SquareShape, 0);   // 5번 칸만 비운 좁은 틈
+					f.set(x, y, Tetrominoes.SQUARE_SHAPE, 0);   // 5번 칸만 비운 좁은 틈
 		ActivePiece p = new ActivePiece();
-		p.begin(Tetrominoes.LineShape, 0);
+		p.begin(Tetrominoes.LINE_SHAPE, 0);
 		p.moveToSpawn(f.width(), f.height());
 		check(p.move(f, -1, 0), "틈 위로 옮기지 못함");
 		while (p.move(f, 0, -1)) {
@@ -348,7 +348,7 @@ public class GameBoardSelfCheck {
 		int y = p.y();
 		check(x == 5 && y < 10, "틈 안으로 내려가지 못함: x=" + x + ", y=" + y);
 		check(!p.rotateRight(f) && !p.rotateLeft(f), "좁은 틈인데 회전이 됨");
-		check(p.x() == x && p.y() == y && p.type() == Tetrominoes.LineShape,
+		check(p.x() == x && p.y() == y && p.type() == Tetrominoes.LINE_SHAPE,
 				"회전이 거절됐는데 블록이 변함");
 	}
 
@@ -376,7 +376,7 @@ public class GameBoardSelfCheck {
 	/** 맨 아랫줄을 꽉 채운다. 다음 블록을 놓으면 그 줄이 지워진다. */
 	static void fillBottomRow(GameBoard g) {
 		for (int x = 0; x < GameBoard.WIDTH; x++)
-			g.field().set(x, GameBoard.HEIGHT - 1, Tetrominoes.SquareShape, 0);
+			g.field().set(x, GameBoard.HEIGHT - 1, Tetrominoes.SQUARE_SHAPE, 0);
 	}
 
 	static void check(boolean ok, String message) {

@@ -193,7 +193,7 @@ class BoardView extends JPanel {
 			for (int j = 0; j < GameBoard.WIDTH; ++j) {
 				int y = GameBoard.VISIBLE_HEIGHT - i - 1;
 				Tetrominoes shape = game.shapeAt(j, y);
-				if (shape != Tetrominoes.NoShape)
+				if (shape != Tetrominoes.NO_SHAPE)
 					drawSquare(g, j, i, shape, game.colorAt(j, y));
 			}
 	}
@@ -201,7 +201,7 @@ class BoardView extends JPanel {
 	/** 고스트(설정이 켜져 있을 때)와 지금 떨어지는 블록. 숨김 줄(y >= VISIBLE_HEIGHT)은 위로 벗어나 잘린다. */
 	private void drawPiece(Graphics2D g, GameBoard game) {
 		Tetrominoes type = game.currentType();
-		if (type == Tetrominoes.NoShape)
+		if (type == Tetrominoes.NO_SHAPE)
 			return;
 		if (Settings.ghost()) {
 			Graphics2D ghost = (Graphics2D) g.create();
@@ -230,7 +230,7 @@ class BoardView extends JPanel {
 	private void drawSquare(Graphics g, int col, int row, Tetrominoes shape, int colorId) {
 		int sw = cellW();
 		int sh = cellH();
-		drawTile(g, col * sw, row * sh, sw, sh, shape == Tetrominoes.GarbageShape ? -1 : colorId);
+		drawTile(g, col * sw, row * sh, sw, sh, shape == Tetrominoes.GARBAGE_SHAPE ? -1 : colorId);
 	}
 
 	/** 화면 좌표 (x, y) 에 w x h 칸 하나. colorId 가 -1 이면 쓰레기 줄 회색. (땅따먹기 판도 쓴다) */
@@ -245,7 +245,7 @@ class BoardView extends JPanel {
 	 * 칸 크기는 상자에 맞춰 정하고, 사방에 반 칸씩 여백을 둔다.
 	 */
 	static void drawPreview(Graphics g, Tetrominoes shape, int colorId, Rectangle area) {
-		if (shape == Tetrominoes.NoShape || shape == Tetrominoes.GarbageShape)
+		if (shape == Tetrominoes.NO_SHAPE || shape == Tetrominoes.GARBAGE_SHAPE)
 			return;
 
 		Shape piece = new Shape();

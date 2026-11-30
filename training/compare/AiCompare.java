@@ -20,8 +20,8 @@ public class AiCompare {
     private static final int FIRST_SEED = 5000;   // 11/23 파이썬 비교(1000~1019)와 다른 시드
 
     private static final Tetrominoes[] PIECES = {
-            Tetrominoes.ZShape, Tetrominoes.SShape, Tetrominoes.LineShape, Tetrominoes.TShape,
-            Tetrominoes.SquareShape, Tetrominoes.LShape, Tetrominoes.MirroredLShape };
+            Tetrominoes.Z_SHAPE, Tetrominoes.S_SHAPE, Tetrominoes.LINE_SHAPE, Tetrominoes.T_SHAPE,
+            Tetrominoes.SQUARE_SHAPE, Tetrominoes.L_SHAPE, Tetrominoes.MIRRORED_L_SHAPE };
 
     private static class Bot {
         final String name;
@@ -168,7 +168,7 @@ public class AiCompare {
     private static int stackHeight(GameBoard game) {
         for (int y = GameBoard.HEIGHT - 1; y >= 0; y--) {
             for (int x = 0; x < GameBoard.WIDTH; x++) {
-                if (game.shapeAt(x, y) != Tetrominoes.NoShape) {
+                if (game.shapeAt(x, y) != Tetrominoes.NO_SHAPE) {
                     return y + 1;
                 }
             }

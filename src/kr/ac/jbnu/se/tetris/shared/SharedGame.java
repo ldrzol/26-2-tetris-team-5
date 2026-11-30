@@ -182,7 +182,7 @@ public class SharedGame implements SharedState {
     /** 다음 블록을 꺼내 나올 자리에 둔다. 막혔으면 게임 끝. */
     private void spawn(int p) {
         Player player = players[p];
-        if (player.queue.nextShape() == Tetrominoes.NoShape) {
+        if (player.queue.nextShape() == Tetrominoes.NO_SHAPE) {
             player.queue.advance();
         }
         Tetrominoes type = player.queue.nextShape();
@@ -200,7 +200,7 @@ public class SharedGame implements SharedState {
         player.groundTicks = 0;
         player.y = HEIGHT - 1 + player.shape.minY();
         if (!canPlace(player.shape, player.x, player.y)) {
-            player.shape.setShape(Tetrominoes.NoShape);
+            player.shape.setShape(Tetrominoes.NO_SHAPE);
             gameOver = true;
         }
     }
@@ -213,12 +213,12 @@ public class SharedGame implements SharedState {
     /** [홀드] 지금 블록을 저장해 두고, 저장해 둔 블록(없으면 다음 블록)을 꺼낸다. 블록 하나에 한 번만 된다. */
     public void hold(int p) {
         Player player = players[p];
-        if (gameOver || player.hold.isLocked() || player.shape.getShape() == Tetrominoes.NoShape) {
+        if (gameOver || player.hold.isLocked() || player.shape.getShape() == Tetrominoes.NO_SHAPE) {
             return;
         }
         Tetrominoes saved = player.hold.shape();
         Tetrominoes current = player.shape.getShape();
-        if (saved == Tetrominoes.NoShape) {
+        if (saved == Tetrominoes.NO_SHAPE) {
             spawn(p);
         } else {
             enter(p, saved);
@@ -226,7 +226,7 @@ public class SharedGame implements SharedState {
         player.hold.store(current, 0);   // 새 블록이 나온 뒤에 잠가야 이번 블록에서 또 못 쓴다
     }
 
-    /** [홀드] p번 사람이 저장해 둔 블록. 없으면 NoShape. */
+    /** [홀드] p번 사람이 저장해 둔 블록. 없으면 NO_SHAPE. */
     public Tetrominoes holdType(int p) {
         return players[p].hold.shape();
     }
@@ -234,7 +234,7 @@ public class SharedGame implements SharedState {
     /** [고스트] 지금 블록을 바로 떨어뜨리면 몇 칸 내려가는지. 떨어질 자리를 흐리게 그릴 때 쓴다. */
     public int ghostDrop(int p) {
         Player player = players[p];
-        if (player.shape.getShape() == Tetrominoes.NoShape) {
+        if (player.shape.getShape() == Tetrominoes.NO_SHAPE) {
             return 0;
         }
         int drop = 0;
@@ -262,7 +262,7 @@ public class SharedGame implements SharedState {
     /** [버그 13] 상대 블록이 쌓인 칸과 겹치면 겹치지 않을 때까지 위로 올린다. 올릴 곳이 없으면 그때만 새로 낸다. */
     private void keepOutOfCells(int p) {
         Player player = players[p];
-        if (player.shape.getShape() == Tetrominoes.NoShape) {
+        if (player.shape.getShape() == Tetrominoes.NO_SHAPE) {
             return;
         }
         while (!canPlace(player.shape, player.x, player.y) && player.y < HEIGHT) {
