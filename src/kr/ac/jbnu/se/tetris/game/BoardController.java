@@ -165,7 +165,7 @@ public class BoardController {
     /** 게임이 끝났거나, 일시정지 중이거나, 조작할 블록이 없으면 입력을 무시한다. */
     private boolean canControl() {
         return started && !paused && !game.isGameOver()
-                && !game.isClearing() && game.currentType() != Tetrominoes.NoShape;
+                && !game.isClearing() && game.currentType() != Tetrominoes.NO_SHAPE;
     }
 
     // ---------------------------------------------------------------- 알림 등록
@@ -252,7 +252,7 @@ public class BoardController {
     // ---------------------------------------------------------------- 락 딜레이
 
     private boolean isGrounded() {
-        return game.currentType() != Tetrominoes.NoShape && game.dropDistance() == 0;
+        return game.currentType() != Tetrominoes.NO_SHAPE && game.dropDistance() == 0;
     }
 
     private void clearLockState() {

@@ -190,25 +190,25 @@ public final class GimmickSelfCheck {
     private static void periodicEffectsFireOnTime() {
         // 지울 블록 하나를 놓고 16초마다 EraseDot 가 지우는지 본다
         GameBoard g = new GameBoard();
-        g.field().set(3, 0, Tetrominoes.TShape, 0);
+        g.field().set(3, 0, Tetrominoes.T_SHAPE, 0);
         EraseDot dot = new EraseDot();
         dot.onActivate(g);
         for (int i = 0; i < 15; i++)
             dot.onSecond(g);
-        check(g.shapeAt(3, 0) != Tetrominoes.NoShape, "EraseDot 가 16초 전에 지움");
+        check(g.shapeAt(3, 0) != Tetrominoes.NO_SHAPE, "EraseDot 가 16초 전에 지움");
         dot.onSecond(g);
-        check(g.shapeAt(3, 0) == Tetrominoes.NoShape, "EraseDot 가 16초에 지워야 한다");
+        check(g.shapeAt(3, 0) == Tetrominoes.NO_SHAPE, "EraseDot 가 16초에 지워야 한다");
 
         // 다시 켜면 센 초가 처음으로 돌아간다
-        g.field().set(3, 0, Tetrominoes.TShape, 0);
+        g.field().set(3, 0, Tetrominoes.T_SHAPE, 0);
         for (int i = 0; i < 8; i++)
             dot.onSecond(g);
         dot.onActivate(g);
         for (int i = 0; i < 15; i++)
             dot.onSecond(g);
-        check(g.shapeAt(3, 0) != Tetrominoes.NoShape, "다시 켠 뒤에도 옛 초를 이어서 셈");
+        check(g.shapeAt(3, 0) != Tetrominoes.NO_SHAPE, "다시 켠 뒤에도 옛 초를 이어서 셈");
         dot.onSecond(g);
-        check(g.shapeAt(3, 0) == Tetrominoes.NoShape, "다시 켠 뒤 16초에 지워야 한다");
+        check(g.shapeAt(3, 0) == Tetrominoes.NO_SHAPE, "다시 켠 뒤 16초에 지워야 한다");
 
         // 쌓인 블록이 없으면 아무 일도 없다
         GameBoard empty = new GameBoard();
@@ -229,7 +229,7 @@ public final class GimmickSelfCheck {
         int n = 0;
         for (int y = 0; y < GameBoard.HEIGHT; y++)
             for (int x = 0; x < GameBoard.WIDTH; x++)
-                if (g.shapeAt(x, y) != Tetrominoes.NoShape)
+                if (g.shapeAt(x, y) != Tetrominoes.NO_SHAPE)
                     n++;
         return n;
     }

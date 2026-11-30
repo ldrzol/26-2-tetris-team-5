@@ -103,7 +103,7 @@ public class TetrisAI {
             if (x < 0 || x >= GameBoard.WIDTH || y < 0 || y >= GameBoard.HEIGHT) {
                 return false;
             }
-            if (board.shapeAt(x, y) != Tetrominoes.NoShape) {
+            if (board.shapeAt(x, y) != Tetrominoes.NO_SHAPE) {
                 return false;
             }
         }

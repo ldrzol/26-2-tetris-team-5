@@ -39,11 +39,11 @@ class ActivePiece {
 
     /** 조작할 블록이 없는 상태인지. */
     boolean isNone() {
-        return shape.getShape() == Tetrominoes.NoShape;
+        return shape.getShape() == Tetrominoes.NO_SHAPE;
     }
 
     void clear() {
-        shape.setShape(Tetrominoes.NoShape);
+        shape.setShape(Tetrominoes.NO_SHAPE);
     }
 
     /** 몇 칸짜리인지. 보통 4, 2개 동시 아이템이 걸리면 8. */

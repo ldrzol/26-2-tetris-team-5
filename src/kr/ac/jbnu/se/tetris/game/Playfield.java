@@ -53,7 +53,7 @@ public class Playfield {
     }
 
     public boolean isEmptyAt(int x, int y) {
-        return shapes[y][x] == Tetrominoes.NoShape;
+        return shapes[y][x] == Tetrominoes.NO_SHAPE;
     }
 
     /** 블록이 (x0, y0) 에서 판 안에 들어오는지. 쌓인 블록은 보지 않는다. */
@@ -89,7 +89,7 @@ public class Playfield {
     /** 칸 하나를 비운다. 판 밖이면 무시한다. */
     public void erase(int x, int y) {
         if (inBounds(x, y)) {
-            set(x, y, Tetrominoes.NoShape, 0);
+            set(x, y, Tetrominoes.NO_SHAPE, 0);
         }
     }
 
@@ -145,7 +145,7 @@ public class Playfield {
     public void insertGarbageRow(int hole) {
         insertRow(0);
         for (int x = 0; x < width; x++) {
-            shapes[0][x] = (x == hole) ? Tetrominoes.NoShape : Tetrominoes.GarbageShape;
+            shapes[0][x] = (x == hole) ? Tetrominoes.NO_SHAPE : Tetrominoes.GARBAGE_SHAPE;
         }
     }
 
@@ -156,7 +156,7 @@ public class Playfield {
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 Tetrominoes t = shapes[y][x];
-                if (t == Tetrominoes.NoShape || t == Tetrominoes.GarbageShape) {
+                if (t == Tetrominoes.NO_SHAPE || t == Tetrominoes.GARBAGE_SHAPE) {
                     continue;
                 }
                 if (++ages[y][x] >= life) {
@@ -207,7 +207,7 @@ public class Playfield {
 
     private Tetrominoes[] emptyShapeRow() {
         Tetrominoes[] row = new Tetrominoes[width];
-        Arrays.fill(row, Tetrominoes.NoShape);
+        Arrays.fill(row, Tetrominoes.NO_SHAPE);
         return row;
     }
 }

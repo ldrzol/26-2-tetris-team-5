@@ -34,13 +34,13 @@ public final class BoardFeatures {
                 write++;
             }
         }
-        Arrays.fill(cells, write * width, height * width, Tetrominoes.NoShape);
+        Arrays.fill(cells, write * width, height * width, Tetrominoes.NO_SHAPE);
         return height - write;
     }
 
     private static boolean isFull(Tetrominoes[] cells, int y, int width) {
         for (int x = 0; x < width; x++) {
-            if (cells[y * width + x] == Tetrominoes.NoShape) {
+            if (cells[y * width + x] == Tetrominoes.NO_SHAPE) {
                 return false;
             }
         }
@@ -52,7 +52,7 @@ public final class BoardFeatures {
         int[] heights = new int[width];
         for (int x = 0; x < width; x++) {
             for (int y = height - 1; y >= 0; y--) {
-                if (cells[y * width + x] != Tetrominoes.NoShape) {
+                if (cells[y * width + x] != Tetrominoes.NO_SHAPE) {
                     heights[x] = y + 1;
                     break;
                 }
@@ -66,7 +66,7 @@ public final class BoardFeatures {
         int holes = 0;
         for (int x = 0; x < width; x++) {
             for (int y = 0; y < heights[x]; y++) {
-                if (cells[y * width + x] == Tetrominoes.NoShape) {
+                if (cells[y * width + x] == Tetrominoes.NO_SHAPE) {
                     holes++;
                 }
             }

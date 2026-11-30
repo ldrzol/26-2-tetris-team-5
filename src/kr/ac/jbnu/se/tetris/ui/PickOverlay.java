@@ -41,7 +41,7 @@ class PickOverlay extends DesignPanel {
 	static Tetrominoes[] pieces() {
 		List<Tetrominoes> out = new ArrayList<>();
 		for (Tetrominoes t : Tetrominoes.values())
-			if (t != Tetrominoes.NoShape && t != Tetrominoes.GarbageShape)
+			if (t != Tetrominoes.NO_SHAPE && t != Tetrominoes.GARBAGE_SHAPE)
 				out.add(t);
 		return out.toArray(new Tetrominoes[0]);
 	}

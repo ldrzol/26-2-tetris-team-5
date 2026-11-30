@@ -21,7 +21,7 @@ public class HeuristicEvaluator implements Evaluator {
         for (int y = 0; y < height; y++) {
             boolean full = true;
             for (int x = 0; x < width; x++) {
-                if (board[y * width + x] == Tetrominoes.NoShape) {
+                if (board[y * width + x] == Tetrominoes.NO_SHAPE) {
                     full = false;
                     break;
                 }
@@ -36,7 +36,7 @@ public class HeuristicEvaluator implements Evaluator {
     private int calculateHeight(Tetrominoes[] board, int width, int height) {
         for (int y = height - 1; y >= 0; y--) {
             for (int x = 0; x < width; x++) {
-                if (board[y * width + x] != Tetrominoes.NoShape) {
+                if (board[y * width + x] != Tetrominoes.NO_SHAPE) {
                     return y + 1;
                 }
             }
@@ -49,7 +49,7 @@ public class HeuristicEvaluator implements Evaluator {
         for (int x = 0; x < width; x++) {
             boolean blockFound = false;
             for (int y = height - 1; y >= 0; y--) {
-                if (board[y * width + x] != Tetrominoes.NoShape) {
+                if (board[y * width + x] != Tetrominoes.NO_SHAPE) {
                     blockFound = true;
                 } else if (blockFound) {
                     holes++;
@@ -63,7 +63,7 @@ public class HeuristicEvaluator implements Evaluator {
         int[] tops = new int[width];
         for (int x = 0; x < width; x++) {
             for (int y = height - 1; y >= 0; y--) {
-                if (board[y * width + x] != Tetrominoes.NoShape) {
+                if (board[y * width + x] != Tetrominoes.NO_SHAPE) {
                     tops[x] = y + 1;
                     break;
                 }

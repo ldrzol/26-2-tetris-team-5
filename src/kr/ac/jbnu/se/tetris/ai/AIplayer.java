@@ -69,7 +69,7 @@ public class AIplayer {
             return;
         }
 
-        if (game.currentType() == Tetrominoes.NoShape) {
+        if (game.currentType() == Tetrominoes.NO_SHAPE) {
             plan = null;
             return;
         }

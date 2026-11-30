@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
@@ -17,6 +18,9 @@ import java.util.List;
  * 실행: java -ea kr.ac.jbnu.se.tetris.save.SaveSelfCheck
  */
 public final class SaveSelfCheck {
+
+	/** 2026-10-12(월)~10-18(일)이 속한 주. */
+	private static final String WEEK_42 = "2026-W42";
 
 	private SaveSelfCheck() {
 	}
@@ -67,9 +71,10 @@ public final class SaveSelfCheck {
 	}
 
 	private static void ranking() throws IOException {
-		Path tmp = Files.createTempFile("ranking-test", ".csv");
+		// 모두가 쓸 수 있는 임시 폴더(/tmp) 대신 실행한 폴더에 잠깐 만들고 끝나면 지운다. (java:S5443)
+		Path tmp = Paths.get("ranking-selfcheck.csv").toAbsolutePath();
+		Files.deleteIfExists(tmp);
 		System.setProperty("tetris.ranking", tmp.toString());
-		Files.delete(tmp);
 
 		assert Ranking.load().isEmpty() : "파일이 없으면 빈 표여야 한다";
 		assert Ranking.add("나", 100) == 1 : "첫 기록은 1등";
@@ -98,9 +103,9 @@ public final class SaveSelfCheck {
 	}
 
 	private static void week() {
-		assert Week.of(LocalDate.parse("2026-10-12")).equals("2026-W42") : "월요일 주 번호가 틀렸다";
-		assert Week.of(LocalDate.parse("2026-10-18")).equals("2026-W42") : "같은 주의 일요일이 다른 주로 묶였다";
-		assert !Week.of(LocalDate.parse("2026-10-19")).equals("2026-W42") : "다음 주 월요일이 같은 주로 묶였다";
+		assert Week.of(LocalDate.parse("2026-10-12")).equals(WEEK_42) : "월요일 주 번호가 틀렸다";
+		assert Week.of(LocalDate.parse("2026-10-18")).equals(WEEK_42) : "같은 주의 일요일이 다른 주로 묶였다";
+		assert !Week.of(LocalDate.parse("2026-10-19")).equals(WEEK_42) : "다음 주 월요일이 같은 주로 묶였다";
 		assert Ranking.deadlineText().startsWith("주간 랭킹 마감까지") : "마감 안내 문구가 이상하다";
 	}
 }

@@ -15,7 +15,7 @@ public class PieceQueue {
     private final Deque<Tetrominoes> queue = new ArrayDeque<>();
     private final Random random;
     private final int colorCount;
-    private Tetrominoes nextShape = Tetrominoes.NoShape;   // 미리 보여 주는 다음 블록
+    private Tetrominoes nextShape = Tetrominoes.NO_SHAPE;   // 미리 보여 주는 다음 블록
     private int nextColor;
 
     public PieceQueue(int colorCount) {
@@ -28,7 +28,7 @@ public class PieceQueue {
         this.colorCount = colorCount;
     }
 
-    /** 미리 보여 주는 다음 블록. 아직 뽑기 전이면 NoShape. */
+    /** 미리 보여 주는 다음 블록. 아직 뽑기 전이면 NO_SHAPE. */
     public Tetrominoes nextShape() {
         return nextShape;
     }
@@ -58,14 +58,14 @@ public class PieceQueue {
 
     public void clear() {
         queue.clear();
-        nextShape = Tetrominoes.NoShape;
+        nextShape = Tetrominoes.NO_SHAPE;
     }
 
     private void refill() {
         while (queue.size() < QUEUE_MIN) {
             List<Tetrominoes> bag = new ArrayList<>();
             for (Tetrominoes t : Tetrominoes.values()) {
-                if (t != Tetrominoes.NoShape && t != Tetrominoes.GarbageShape) {
+                if (t != Tetrominoes.NO_SHAPE && t != Tetrominoes.GARBAGE_SHAPE) {
                     bag.add(t);
                 }
             }

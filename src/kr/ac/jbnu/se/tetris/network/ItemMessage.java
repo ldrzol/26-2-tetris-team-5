@@ -11,14 +11,14 @@ public class ItemMessage implements Serializable {
 
     public final Attack attack;
 
-    /** 블록 교환에서 건네주는 블록. 나머지 아이템은 NoShape. */
+    /** 블록 교환에서 건네주는 블록. 나머지 아이템은 NO_SHAPE. */
     public final Tetrominoes piece;
 
     /** 블록 교환의 답장인지. 답장은 더 되돌려 보내지 않는다. */
     public final boolean reply;
 
     public ItemMessage(Attack attack) {
-        this(attack, Tetrominoes.NoShape, false);
+        this(attack, Tetrominoes.NO_SHAPE, false);
     }
 
     public ItemMessage(Attack attack, Tetrominoes piece, boolean reply) {
