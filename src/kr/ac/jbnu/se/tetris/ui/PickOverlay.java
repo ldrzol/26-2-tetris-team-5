@@ -97,25 +97,25 @@ class PickOverlay extends DesignPanel {
 	/** 아이템 칸: 아이콘과 그 아래 이름. */
 	private void item(Graphics2D g, Rectangle box, Attack attack) {
 		int x = box.x + (box.width - ITEM_ICON) / 2;
-		drawImage(g, image(attack.icon), new Rectangle(x, box.y + ITEM_ICON_TOP, ITEM_ICON, ITEM_ICON));
+		pen.drawImage(g, DesignPainter.image(attack.icon), new Rectangle(x, box.y + ITEM_ICON_TOP, ITEM_ICON, ITEM_ICON));
 
-		textAt(g, attack.label, box.x + box.width / 2.0, box.y + ITEM_LABEL_TOP, ITEM_LABEL_SIZE, Theme.TEXT);
+		pen.textAt(g, attack.label, box.x + box.width / 2.0, box.y + ITEM_LABEL_TOP, ITEM_LABEL_SIZE, Theme.TEXT);
 	}
 
 	@Override
 	void paintDesign(Graphics2D g) {
-		drawScrim(g);
-		darkCard(g, CARD);
-		textAt(g, title, CARD.x + CARD.width / 2.0, TITLE_TOP, TITLE_SIZE, Color.WHITE);
+		pen.drawScrim(g);
+		parts.darkCard(g, CARD);
+		pen.textAt(g, title, CARD.x + CARD.width / 2.0, TITLE_TOP, TITLE_SIZE, Color.WHITE);
 
 		for (int i = 0; i < count; i++) {
 			Rectangle box = slot(i);
-			box(g, box, 16, Theme.CREAM, Theme.BROWN, SLOT_BORDER, 6, Theme.SHADOW);
+			pen.box(g, box, 16, Theme.CREAM, Theme.BROWN, SLOT_BORDER, 6, Theme.SHADOW);
 			if (pieces != null)
-				preview(g, box, pieces[i], i);       // 칸마다 다른 색으로 보여 준다
+				pen.preview(g, box, pieces[i], i);       // 칸마다 다른 색으로 보여 준다
 			else
 				item(g, box, items[i]);
-			textAt(g, String.valueOf(i + 1), box.x + box.width / 2.0, KEY_TOP, KEY_SIZE, Theme.YELLOW);
+			pen.textAt(g, String.valueOf(i + 1), box.x + box.width / 2.0, KEY_TOP, KEY_SIZE, Theme.YELLOW);
 		}
 	}
 }

@@ -108,6 +108,9 @@ final class Theme {
 
 	private static final Font BASE = loadFont();
 
+	/** 주아체에 없는 기호(← · … − 등)를 대신 그릴 글꼴. 크기는 쓰는 쪽에서 deriveFont 로 맞춘다. */
+	static final Font FALLBACK_FONT = new Font(Font.DIALOG, Font.BOLD, 12);
+
 	private Theme() {
 	}
 

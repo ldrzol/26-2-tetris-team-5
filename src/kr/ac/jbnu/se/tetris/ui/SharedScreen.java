@@ -153,37 +153,37 @@ class SharedScreen extends DesignPanel implements SharedSession.View {
 
 	@Override
 	void paintDesign(Graphics2D g) {
-		background(g, SKY);
-		boardFrame(g, view.getBounds(), Theme.BROWN);
+		pen.background(g, SKY);
+		parts.boardFrame(g, view.getBounds(), Theme.BROWN);
 
 		for (int p = 0; p < 2; p++) {
 			int x = COLUMN_X[p];
-			smallOval(g, NAME_OVAL[p], (p + 1) + "P", 64, false);
+			parts.smallOval(g, NAME_OVAL[p], (p + 1) + "P", 64, false);
 			if (p == me)
-				textAt(g, "나", NAME_OVAL[p].x + NAME_OVAL[p].width + 24, NAME_OVAL[p].y + 36, 36, Theme.RED);
+				pen.textAt(g, "나", NAME_OVAL[p].x + NAME_OVAL[p].width + 24, NAME_OVAL[p].y + 36, 36, Theme.RED);
 
 			Rectangle next = new Rectangle(x, NEXT_TOP, PANEL_W, NEXT_H);
 			Rectangle hold = new Rectangle(x, HOLD_TOP, PANEL_W, HOLD_H);
 			Rectangle score = new Rectangle(x, SCORE_TOP, PANEL_W, SCORE_H);
-			awningPanel(g, next, "NEXT");
-			awningPanel(g, hold, "HOLD");
-			awningPanel(g, score, "SCORE");
+			parts.awningPanel(g, next, "NEXT");
+			parts.awningPanel(g, hold, "HOLD");
+			parts.awningPanel(g, score, "SCORE");
 			if (state != null) {
-				preview(g, below(next, 16), state.nextType(p), p);
-				preview(g, below(hold, 16), state.holdType(p), p);
+				pen.preview(g, below(next, 16), state.nextType(p), p);
+				pen.preview(g, below(hold, 16), state.holdType(p), p);
 			}
-			textAt(g, String.format("%,d", score(p)), x + PANEL_W / 2.0, SCORE_TOP + 149, 52, Color.BLACK);
-			text(g, "블록 테두리", x + 34, SCORE_TOP + 284, 36, Color.BLACK);
-			textRight(g, p == 0 ? "빨강" : "파랑", x + PANEL_W - 34, SCORE_TOP + 284, 36, SharedBoardView.OWNER[p]);
+			pen.textAt(g, String.format("%,d", score(p)), x + PANEL_W / 2.0, SCORE_TOP + 149, 52, Color.BLACK);
+			pen.text(g, "블록 테두리", x + 34, SCORE_TOP + 284, 36, Color.BLACK);
+			pen.textRight(g, p == 0 ? "빨강" : "파랑", x + PANEL_W - 34, SCORE_TOP + 284, 36, SharedBoardView.OWNER[p]);
 			if (gainOn(p))
-				textAt(g, "+" + String.format("%,d", gain[p]), x + PANEL_W / 2.0, SCORE_TOP + 205, 44, Theme.RED);
+				pen.textAt(g, "+" + String.format("%,d", gain[p]), x + PANEL_W / 2.0, SCORE_TOP + 205, 44, Theme.RED);
 		}
 
 		if (!status.isEmpty()) {
-			int w = textWidth(g, status, 34) + 70;
+			int w = pen.textWidth(g, status, 34) + 70;
 			Rectangle r = new Rectangle(DESIGN_W / 2 - w / 2, STATUS_TOP, w, STATUS_H);
-			box(g, r, 26, Theme.DARK_CARD, Theme.DARK_CARD_BORDER, 8, 7, Theme.SHADOW);
-			textInBox(g, status, r, 34, Color.WHITE);
+			pen.box(g, r, 26, Theme.DARK_CARD, Theme.DARK_CARD_BORDER, 8, 7, Theme.SHADOW);
+			pen.textInBox(g, status, r, 34, Color.WHITE);
 		}
 		drawBack(g);
 	}

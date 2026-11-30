@@ -29,7 +29,7 @@ import kr.ac.jbnu.se.tetris.network.NetworkMatch;
  *   - 같은 PC 의 두 번째 보드
  *   - 다른 PC 에서 보내온 화면을 그대로 비추는 보드 (네트워크 2인 대전)
  *
- * 이 클래스는 판 진행(네트워크·일시정지·결과)만 맡는다. 아이템 규칙은 ItemRound, 그리기는 조각(VersusPart)이 한다.
+ * 이 클래스는 판 진행(네트워크·일시정지·결과)만 맡는다. 아이템 규칙(쓰기·받기)은 ItemRound, 그리기는 조각(VersusPart)이 한다.
  *   - PlayerView x 2 : 한쪽 판 (보드·점수판·NEXT/HOLD·아이템 손패)
  *   - CenterView     : 가운데 줄 (시간·VS·아이템 키 안내)
  *
@@ -49,8 +49,8 @@ class VersusPanel extends DesignPanel implements NetworkMatch.Listener {
 	/** [0] = 왼쪽(나), [1] = 오른쪽(상대). */
 	private final transient PlayerView[] players = new PlayerView[2];
 
-	/** 그릴 조각. 두 판과 가운데 줄. */
-	private final transient List<VersusPart> parts = new ArrayList<>();
+	/** 그릴 조각. 두 판과 가운데 줄. (DesignPanel.parts 는 그리기 부품이라 이름을 다르게 둔다) */
+	private final transient List<VersusPart> views = new ArrayList<>();
 
 	/** 네트워크 대전일 때만 있다. 통신·결과·정산은 NetworkMatch 가 맡는다. AI·로컬 대전은 null. */
 	private final transient NetworkMatch match;
@@ -105,9 +105,9 @@ class VersusPanel extends DesignPanel implements NetworkMatch.Listener {
 			Board board = newBoard();
 			boolean remote = p == 1 && match != null;
 			players[p] = new PlayerView(p, board, addBoard(board), this::repaint, remote, ours(p), useItems);
-			parts.add(players[p]);
+			views.add(players[p]);
 		}
-		parts.add(new CenterView(() -> timeText, useItems ? keyHands() : new int[0]));
+		views.add(new CenterView(() -> timeText, useItems ? keyHands() : new int[0]));
 	}
 
 	/** 조작키, 일시정지(Esc·P·톱니), 뒤로, 피버. */
@@ -208,34 +208,7 @@ class VersusPanel extends DesignPanel implements NetworkMatch.Listener {
 
 	@Override
 	public void onRivalItem(ItemMessage item) {   // 상대가 아이템을 썼다 (NetworkMatch 가 알려 줌)
-		if (!item.reply)
-			players[1].countUse();
-		players[0].notice("상대 " + item.attack.label + "!", -1);
-		if (!item.reply)
-			players[0].effect(Theme.RED, true);
-		if (item.attack == Attack.SWAP)
-			receiveSwap(item);
-		else
-			board(0).getGame().getGimmick().apply(item.attack);
-		board(0).repaint();
-	}
-
-	/**
-	 * 블록 교환을 받는다.
-	 *
-	 * 먼저 받은 쪽은 상대 블록을 받고 자기 것을 답장으로 돌려준다. 답장을 받은 쪽은
-	 * 거기 실린 블록으로 바꾸기만 한다. 내가 못 받는 상황이면 빈 모양을 돌려보내서
-	 * 상대도 그대로 두게 한다. 그래야 블록이 늘거나 사라지지 않는다.
-	 */
-	private void receiveSwap(ItemMessage item) {
-		GameBoard mine = board(0).getGame();
-		if (item.reply) {
-			mine.replaceCurrentPiece(item.piece);
-			return;
-		}
-		Tetrominoes current = mine.currentType();
-		boolean took = mine.replaceCurrentPiece(item.piece);
-		match.replySwap(took ? current : Tetrominoes.NoShape);
+		items.receive(item);   // 아이템 규칙(받기·교환 답장)은 ItemRound 가
 	}
 
 	// 진행
@@ -407,8 +380,8 @@ class VersusPanel extends DesignPanel implements NetworkMatch.Listener {
 
 	@Override
 	void paintDesign(Graphics2D g) {
-		background(g, SKY);
-		for (VersusPart part : parts)
+		pen.background(g, SKY);
+		for (VersusPart part : views)
 			part.paint(this, g);
 		drawBack(g);
 		drawGear(g);

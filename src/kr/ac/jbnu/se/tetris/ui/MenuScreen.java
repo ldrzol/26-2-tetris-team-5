@@ -104,28 +104,28 @@ class MenuScreen extends DesignPanel {
 
 	@Override
 	void paintDesign(Graphics2D g) {
-		background(g, home ? CAFE : SKY);
+		pen.background(g, home ? CAFE : SKY);
 
 		if (home)
-			drawImage(g, TITLE_LOGO, HOME_LOGO);
+			pen.drawImage(g, TITLE_LOGO, HOME_LOGO);
 		else
-			menuTitle(g, title, TITLE_TOP);
+			pen.menuTitle(g, title, TITLE_TOP);
 
 		float size = home ? HOME_SIZE : items.length >= 3 ? ITEM_SIZE : ITEM_SIZE_2;
 		for (int i = 0; i < items.length; i++)
-			ovalButton(g, button(i), items[i], size);
+			parts.ovalButton(g, button(i), items[i], size);
 
 		if (showCoins)
-			coins(g, home ? HOME_COIN_RIGHT : COIN_RIGHT + 115, COIN_TOP);
+			parts.coins(g, home ? HOME_COIN_RIGHT : COIN_RIGHT + 115, COIN_TOP);
 		if (hasBack)
 			drawBack(g);
 
 		String status = status();
 		if (status != null) {
-			int w = textWidth(g, status, STATUS_SIZE) + 80;
+			int w = pen.textWidth(g, status, STATUS_SIZE) + 80;
 			Rectangle r = new Rectangle(DESIGN_W / 2 - w / 2, STATUS_TOP, w, STATUS_H);
-			box(g, r, 26, Theme.DARK_CARD, Theme.DARK_CARD_BORDER, 8, 7, Theme.SHADOW);
-			textInBox(g, status, r, STATUS_SIZE, Color.WHITE);
+			pen.box(g, r, 26, Theme.DARK_CARD, Theme.DARK_CARD_BORDER, 8, 7, Theme.SHADOW);
+			pen.textInBox(g, status, r, STATUS_SIZE, Color.WHITE);
 		}
 	}
 }

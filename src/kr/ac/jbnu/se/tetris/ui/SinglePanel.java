@@ -145,30 +145,30 @@ class SinglePanel extends DesignPanel {
 
 	@Override
 	void paintDesign(Graphics2D g) {
-		background(g, SKY);
-		boardFrame(g, view.getBounds(), Theme.BROWN);
+		pen.background(g, SKY);
+		parts.boardFrame(g, view.getBounds(), Theme.BROWN);
 
-		awningPanel(g, HOLD, "HOLD");
-		awningPanel(g, NEXT, "NEXT");
-		awningPanel(g, SCORE, "SCORE");
+		parts.awningPanel(g, HOLD, "HOLD");
+		parts.awningPanel(g, NEXT, "NEXT");
+		parts.awningPanel(g, SCORE, "SCORE");
 
 		GameBoard game = board.getGame();
-		preview(g, below(HOLD, 16), game.holdType(), game.getHoldColor());
-		preview(g, below(NEXT, 16), game.nextType(), game.getNextColor());
+		pen.preview(g, below(HOLD, 16), game.holdType(), game.getHoldColor());
+		pen.preview(g, below(NEXT, 16), game.nextType(), game.getNextColor());
 
 		// 점수·레벨·기믹은 그릴 때마다 보드에서 바로 읽는다. (1초 시계를 기다리지 않는다)
-		textAt(g, String.format("%,d", board.score()), SCORE.x + SCORE.width / 2.0, SCORE_TOP, SCORE_SIZE, Color.BLACK);
+		pen.textAt(g, String.format("%,d", board.score()), SCORE.x + SCORE.width / 2.0, SCORE_TOP, SCORE_SIZE, Color.BLACK);
 		String[] names = { "Level", "Line", "Time" };
 		String[] values = { String.valueOf(game.getLevel()), String.valueOf(game.getLinesRemoved()), timeText };
 		for (int i = 0; i < names.length; i++) {
-			text(g, names[i], ROW_X, ROW_TOP[i], ROW_SIZE, Color.BLACK);
-			textRight(g, values[i], ROW_RIGHT, ROW_TOP[i], ROW_SIZE, Color.BLACK);
+			pen.text(g, names[i], ROW_X, ROW_TOP[i], ROW_SIZE, Color.BLACK);
+			pen.textRight(g, values[i], ROW_RIGHT, ROW_TOP[i], ROW_SIZE, Color.BLACK);
 		}
 
-		gimmickIcons(g, game.getGimmick(), SIDE_X, GIMMICK_TOP, GIMMICK_ICON, GIMMICK_GAP);
+		parts.gimmickIcons(g, game.getGimmick(), SIDE_X, GIMMICK_TOP, GIMMICK_ICON, GIMMICK_GAP);
 		if (game.getCombo() > 0)                                   // 두 번째 연속 삭제부터 보여 준다
-			text(g, game.getCombo() + " COMBO", SIDE_X, COMBO_TOP, COMBO_SIZE, Theme.RED);
-		text(g, notice, SIDE_X, NOTICE_TOP, NOTICE_SIZE, Theme.TEXT);
+			pen.text(g, game.getCombo() + " COMBO", SIDE_X, COMBO_TOP, COMBO_SIZE, Theme.RED);
+		pen.text(g, notice, SIDE_X, NOTICE_TOP, NOTICE_SIZE, Theme.TEXT);
 
 		drawGear(g);
 	}

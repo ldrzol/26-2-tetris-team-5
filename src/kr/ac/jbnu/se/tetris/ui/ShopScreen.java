@@ -32,7 +32,7 @@ class ShopScreen extends DesignPanel {
 
 	static {
 		for (Box box : Box.values())
-			BOX_ICONS.put(box, image(box.icon));
+			BOX_ICONS.put(box, DesignPainter.image(box.icon));
 	}
 
 	private static final int LIFT = 59;   // 어닝이 상자보다 59 위에서 시작한다
@@ -134,28 +134,28 @@ class ShopScreen extends DesignPanel {
 	// 그리기
 	@Override
 	void paintDesign(Graphics2D g) {
-		background(g, SKY);
+		pen.background(g, SKY);
 		drawBack(g);
-		titlePill(g, "상점");
-		coins(g, COIN_RIGHT, COIN_TOP);
+		parts.titlePill(g, "상점");
+		parts.coins(g, COIN_RIGHT, COIN_TOP);
 		drawGear(g);
 
-		awningPanel(g, SKIN_PANEL, "블록 스킨", LIFT);
+		parts.awningPanel(g, SKIN_PANEL, "블록 스킨", LIFT);
 		for (int i = 0; i < Skin.values().length; i++)
 			skinRow(g, i);
 
-		awningPanel(g, BOX_PANEL, "아이템 상자", LIFT);
+		parts.awningPanel(g, BOX_PANEL, "아이템 상자", LIFT);
 		for (int i = 0; i < Box.values().length; i++)
 			boxRow(g, i);
 
-		awningPanel(g, BAG_PANEL, "보유 아이템", LIFT);
+		parts.awningPanel(g, BAG_PANEL, "보유 아이템", LIFT);
 		bag(g);
 
 		if (!status.isEmpty()) {
-			int w = textWidth(g, status, 36) + 72;
+			int w = pen.textWidth(g, status, 36) + 72;
 			Rectangle r = new Rectangle(DESIGN_W / 2 - w / 2, STATUS_TOP, w, STATUS_H);
-			box(g, r, 26, Theme.DARK_CARD, Theme.DARK_CARD_BORDER, 8, 7, Theme.SHADOW);
-			textInBox(g, status, r, 36, Color.WHITE);
+			pen.box(g, r, 26, Theme.DARK_CARD, Theme.DARK_CARD_BORDER, 8, 7, Theme.SHADOW);
+			pen.textInBox(g, status, r, 36, Color.WHITE);
 		}
 		guide(g);
 	}
@@ -163,7 +163,7 @@ class ShopScreen extends DesignPanel {
 	/** 고른 줄은 연노랑 칸에 빨간 테두리를 두른다. */
 	private void cursor(Graphics2D g, Rectangle r, boolean on) {
 		if (on)
-			box(g, r, 16, Theme.LIGHT_YELLOW, Theme.RED, 4, 0, null);
+			pen.box(g, r, 16, Theme.LIGHT_YELLOW, Theme.RED, 4, 0, null);
 	}
 
 	private void skinRow(Graphics2D g, int i) {
@@ -171,22 +171,22 @@ class ShopScreen extends DesignPanel {
 		Rectangle r = rowBounds(0, i);
 		cursor(g, r, col == 0 && row == i);
 
-		text(g, skin.label, r.x + 68, r.y + 22, 36, Theme.TEXT);
+		pen.text(g, skin.label, r.x + 68, r.y + 22, 36, Theme.TEXT);
 		int x = r.x + 266;
 		for (Color c : skin.colors) {
-			box(g, new Rectangle(x, r.y + 29, 32, 32), 7, c, null, 0, 0, null);
+			pen.box(g, new Rectangle(x, r.y + 29, 32, 32), 7, c, null, 0, 0, null);
 			x += 38;
 		}
 
 		int right = r.x + r.width - 22;
 		if (skin == Wallet.skin() || Wallet.owns(skin)) {
 			String label = skin == Wallet.skin() ? "장착 중" : "보유";
-			int w = textWidth(g, label, 28) + 44;
+			int w = pen.textWidth(g, label, 28) + 44;
 			Rectangle tag = new Rectangle(right - w, r.y + 17, w, 55);
-			box(g, tag, 26, skin == Wallet.skin() ? Theme.DARK_BROWN : Theme.SUB_TEXT, null, 0, 0, null);
-			textInBox(g, label, tag, 28, Color.WHITE);
+			pen.box(g, tag, 26, skin == Wallet.skin() ? Theme.DARK_BROWN : Theme.SUB_TEXT, null, 0, 0, null);
+			pen.textInBox(g, label, tag, 28, Color.WHITE);
 		} else {
-			coinPill(g, right, r.y + 13, String.valueOf(skin.price), 30, 30, 64);
+			parts.coinPill(g, right, r.y + 13, String.valueOf(skin.price), 30, 30, 64);
 		}
 	}
 
@@ -195,10 +195,10 @@ class ShopScreen extends DesignPanel {
 		Rectangle r = rowBounds(1, i);
 		cursor(g, r, col == 1 && row == i);
 
-		drawImage(g, BOX_ICONS.get(box), new Rectangle(r.x + 60, r.y + 15, 60, 60));
-		text(g, box.label, r.x + 146, r.y + 8, 36, Theme.TEXT);
-		text(g, "아이템 " + box.picks + "개", r.x + 146, r.y + 52, 22, Theme.SUB_TEXT);
-		coinPill(g, r.x + r.width - 22, r.y + 13, String.valueOf(box.price), 30, 30, 64);
+		pen.drawImage(g, BOX_ICONS.get(box), new Rectangle(r.x + 60, r.y + 15, 60, 60));
+		pen.text(g, box.label, r.x + 146, r.y + 8, 36, Theme.TEXT);
+		pen.text(g, "아이템 " + box.picks + "개", r.x + 146, r.y + 52, 22, Theme.SUB_TEXT);
+		parts.coinPill(g, r.x + r.width - 22, r.y + 13, String.valueOf(box.price), 30, 30, 64);
 	}
 
 	/** 아이템 전부를 카드로 늘어놓는다. 하나도 없는 것은 흐리게 그린다. */
@@ -212,28 +212,28 @@ class ShopScreen extends DesignPanel {
 			Composite old = g.getComposite();
 			if (count == 0)
 				g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.5f));
-			box(g, card, 16, CARD_FILL, count > 0 ? Theme.BROWN : Theme.DASH, 4, 0, null);
-			drawImage(g, image(item.icon), new Rectangle(card.x + 14, card.y + 26, 48, 48));
-			text(g, item.label, card.x + 70, card.y + 18, 24, Theme.TEXT);
-			text(g, "x" + count, card.x + 70, card.y + 54, 24, Theme.SUB_TEXT);
+			pen.box(g, card, 16, CARD_FILL, count > 0 ? Theme.BROWN : Theme.DASH, 4, 0, null);
+			pen.drawImage(g, DesignPainter.image(item.icon), new Rectangle(card.x + 14, card.y + 26, 48, 48));
+			pen.text(g, item.label, card.x + 70, card.y + 18, 24, Theme.TEXT);
+			pen.text(g, "x" + count, card.x + 70, card.y + 54, 24, Theme.SUB_TEXT);
 			g.setComposite(old);
 		}
 	}
 
 	/** 아래 키 안내 알약. */
 	private void guide(Graphics2D g) {
-		box(g, GUIDE, 37, Theme.CREAM, Theme.BROWN, 5, 5, Theme.BROWN_SHADOW);
+		pen.box(g, GUIDE, 37, Theme.CREAM, Theme.BROWN, 5, 5, Theme.BROWN_SHADOW);
 		int x = GUIDE.x + 33, top = GUIDE.y + 17;
 		String[][] groups = { { "←", "→", "칸 옮기기" }, { "↑", "↓", "고르기" }, { "Enter", "선택 / 구매" }, { "Esc", "뒤로" } };
 		for (String[] group : groups) {
 			for (int k = 0; k < group.length - 1; k++) {
-				int w = Math.max(46, textWidth(g, group[k], 20) + 24);
-				smallKeycap(g, new Rectangle(x, top, w, 40), group[k]);
+				int w = Math.max(46, pen.textWidth(g, group[k], 20) + 24);
+				parts.smallKeycap(g, new Rectangle(x, top, w, 40), group[k]);
 				x += w + 8;
 			}
 			String label = group[group.length - 1];
-			text(g, label, x, top + 4, 26, Theme.TEXT);
-			x += textWidth(g, label, 26) + 34;
+			pen.text(g, label, x, top + 4, 26, Theme.TEXT);
+			x += pen.textWidth(g, label, 26) + 34;
 		}
 	}
 }

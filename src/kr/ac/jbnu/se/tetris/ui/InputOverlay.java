@@ -105,19 +105,19 @@ class InputOverlay extends DesignPanel {
 	void layoutDesign() {
 		if (field == null)
 			return;
-		field.setBounds(screen(FIELD_BOX));
-		field.setFont(font(TEXT_SIZE));
-		field.setBorder(BorderFactory.createLineBorder(Theme.BROWN, Math.max(1, sz(FIELD_BORDER))));
+		field.setBounds(pen.screen(FIELD_BOX));
+		field.setFont(pen.font(TEXT_SIZE));
+		field.setBorder(BorderFactory.createLineBorder(Theme.BROWN, Math.max(1, pen.sz(FIELD_BORDER))));
 	}
 
 	@Override
 	void paintDesign(Graphics2D g) {
-		drawScrim(g);
-		darkCard(g, card);
-		textCentered(g, title, TITLE_TOP, TITLE_SIZE, Color.WHITE);
+		pen.drawScrim(g);
+		parts.darkCard(g, card);
+		pen.textCentered(g, title, TITLE_TOP, TITLE_SIZE, Color.WHITE);
 
 		// Enter 로 바로 되는 왼쪽 버튼에 화살표를 붙인다
-		smallOval(g, button(0), buttons[0], TEXT_SIZE, true);
-		smallOval(g, button(1), buttons[1], TEXT_SIZE, false);
+		parts.smallOval(g, button(0), buttons[0], TEXT_SIZE, true);
+		parts.smallOval(g, button(1), buttons[1], TEXT_SIZE, false);
 	}
 }

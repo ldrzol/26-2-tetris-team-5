@@ -208,11 +208,11 @@ final class PlayerView implements VersusPart {
 
 	@Override
 	public void paint(DesignPanel d, Graphics2D g) {
-		d.boardFrame(g, view.getBounds(), Theme.BROWN);
+		d.parts.boardFrame(g, view.getBounds(), Theme.BROWN);
 		scoreBoard(d, g);
-		d.smallOval(g, NAME_OVAL[index], (index + 1) + "P", NAME_SIZE, false);
-		d.awningPanel(g, NEXT_BOX[index], "NEXT");
-		d.awningPanel(g, HOLD_BOX[index], "HOLD");
+		d.parts.smallOval(g, NAME_OVAL[index], (index + 1) + "P", NAME_SIZE, false);
+		d.parts.awningPanel(g, NEXT_BOX[index], "NEXT");
+		d.parts.awningPanel(g, HOLD_BOX[index], "HOLD");
 		if (!remote)                   // 비추기만 할 때는 다음·홀드 블록을 알 수 없다
 			previews(d, g);
 		if (showItems)
@@ -222,20 +222,20 @@ final class PlayerView implements VersusPart {
 
 	private void scoreBoard(DesignPanel d, Graphics2D g) {
 		Rectangle sb = SCORE_BOX[index];
-		d.box(g, sb, 15, Theme.CHALK, Theme.BROWN, 10, 19, Theme.SHADOW);
-		d.text(g, String.format("%,d", score()), sb.x + (double) SCORE_PAD, sb.y + 32.0, 48, Color.WHITE);
-		d.textRight(g, String.valueOf(lines()), sb.x + (double) sb.width - SCORE_PAD, sb.y + 51.0, 32, Color.WHITE);
+		d.pen.box(g, sb, 15, Theme.CHALK, Theme.BROWN, 10, 19, Theme.SHADOW);
+		d.pen.text(g, String.format("%,d", score()), sb.x + (double) SCORE_PAD, sb.y + 32.0, 48, Color.WHITE);
+		d.pen.textRight(g, String.valueOf(lines()), sb.x + (double) sb.width - SCORE_PAD, sb.y + 51.0, 32, Color.WHITE);
 	}
 
 	private void previews(DesignPanel d, Graphics2D g) {
 		GameBoard game = board.getGame();
-		d.preview(g, DesignPanel.below(NEXT_BOX[index], 16), game.nextType(), game.getNextColor());
-		d.preview(g, DesignPanel.below(HOLD_BOX[index], 16), game.holdType(), game.getHoldColor());
+		d.pen.preview(g, DesignPanel.below(NEXT_BOX[index], 16), game.nextType(), game.getNextColor());
+		d.pen.preview(g, DesignPanel.below(HOLD_BOX[index], 16), game.holdType(), game.getHoldColor());
 	}
 
 	/** 손에 든 아이템 세 칸과 그 아래 한 줄. */
 	private void items(DesignPanel d, Graphics2D g) {
-		d.awningPanel(g, ITEM_BOX[index], "ITEM");
+		d.parts.awningPanel(g, ITEM_BOX[index], "ITEM");
 		for (int i = 0; i < HAND_SIZE; i++)
 			itemSlot(d, g, i);
 		Rectangle box = ITEM_BOX[index];
@@ -248,26 +248,26 @@ final class PlayerView implements VersusPart {
 		boolean flash = noticeOn() && slot == noticeSlot;
 		boolean chosen = controlled && slot == picked;
 		Color border = chosen ? Theme.RED : Theme.DASH;
-		d.box(g, r, 12, flash ? Theme.YELLOW : Color.WHITE, border, chosen ? 5 : 3, 0, null);
+		d.pen.box(g, r, 12, flash ? Theme.YELLOW : Color.WHITE, border, chosen ? 5 : 3, 0, null);
 		if (hand[slot] != null)
-			d.drawImage(g, DesignPanel.image(hand[slot].icon), centered(r, ITEM_ICON));
+			d.pen.drawImage(g, DesignPainter.image(hand[slot].icon), centered(r, ITEM_ICON));
 	}
 
 	/** 칸 아래 한 줄: 알림이 떠 있으면 알림, 아니면 고른 아이템 이름. (상대 가방은 이름을 숨긴다) */
 	private void itemLabel(DesignPanel d, Graphics2D g, double centerX, double top) {
 		if (noticeOn()) {
-			d.textAt(g, notice, centerX, top, ITEM_SIZE, Theme.RED);
+			d.pen.textAt(g, notice, centerX, top, ITEM_SIZE, Theme.RED);
 			return;
 		}
 		if (!controlled) {
-			d.textAt(g, "상대 가방", centerX, top, ITEM_SIZE, Theme.SUB_TEXT);
+			d.pen.textAt(g, "상대 가방", centerX, top, ITEM_SIZE, Theme.SUB_TEXT);
 			return;
 		}
 		Attack chosen = hand[picked];
 		if (chosen == null)
-			d.textAt(g, "-", centerX, top, ITEM_SIZE, Theme.SUB_TEXT);
+			d.pen.textAt(g, "-", centerX, top, ITEM_SIZE, Theme.SUB_TEXT);
 		else
-			d.textAt(g, chosen.label, centerX, top, ITEM_SIZE, Theme.TEXT);
+			d.pen.textAt(g, chosen.label, centerX, top, ITEM_SIZE, Theme.TEXT);
 	}
 
 	private static Rectangle centered(Rectangle slot, int size) {
@@ -279,10 +279,10 @@ final class PlayerView implements VersusPart {
 		Rectangle box = BOARD_BOX[index];
 		int n = board.getGame().getGimmick().activeIcons().size();
 		int x = box.x + box.width - OVER_PAD - n * GIMMICK_ICON - Math.max(0, n - 1) * GIMMICK_GAP;
-		d.gimmickIcons(g, board.getGame().getGimmick(), x, box.y + OVER_PAD, GIMMICK_ICON, GIMMICK_GAP);
+		d.parts.gimmickIcons(g, board.getGame().getGimmick(), x, box.y + OVER_PAD, GIMMICK_ICON, GIMMICK_GAP);
 
 		int combo = combo();
 		if (combo > 0)
-			d.textAt(g, combo + " COMBO", box.x + box.width / 2.0, box.y + (double) OVER_PAD, COMBO_SIZE, Theme.RED);
+			d.pen.textAt(g, combo + " COMBO", box.x + box.width / 2.0, box.y + (double) OVER_PAD, COMBO_SIZE, Theme.RED);
 	}
 }

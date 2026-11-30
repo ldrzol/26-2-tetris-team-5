@@ -32,10 +32,10 @@ final class CenterView implements VersusPart {
 
 	@Override
 	public void paint(DesignPanel d, Graphics2D g) {
-		d.panel(g, TIME_BOX);
+		d.parts.panel(g, TIME_BOX);
 		Rectangle in = new Rectangle(TIME_BOX.x, TIME_BOX.y + 10, TIME_BOX.width, TIME_BOX.height - 20);
-		d.textInBox(g, time.get(), in, 48, Color.BLACK);
-		d.textCentered(g, "VS", VS_TOP, VS_SIZE, Color.BLACK);
+		d.pen.textInBox(g, time.get(), in, 48, Color.BLACK);
+		d.pen.textCentered(g, "VS", VS_TOP, VS_SIZE, Color.BLACK);
 		if (hands.length > 0)
 			keyGuide(d, g);
 	}
@@ -43,7 +43,7 @@ final class CenterView implements VersusPart {
 	/** 가운데 상자: 아이템 고르기 / 사용 키. 디자인의 "Q 사용 / T 바꾸기" 자리다. */
 	private void keyGuide(DesignPanel d, Graphics2D g) {
 		Rectangle r = new Rectangle(KEYS_X, KEYS_TOP, KEYS_W, 30 + hands.length * 2 * KEY_ENTRY);
-		d.panel(g, r);
+		d.parts.panel(g, r);
 		int top = r.y + 19;
 		for (int p = 0; p < hands.length; p++) {
 			int[] select = GameKeys.ITEM_SELECT[hands[p]];
@@ -57,8 +57,8 @@ final class CenterView implements VersusPart {
 
 	private static void keyEntry(DesignPanel d, Graphics2D g, int top, String key, String label) {
 		Rectangle cap = new Rectangle(KEYS_X + 16, top, 98, 54);
-		d.box(g, cap, 11, Theme.GOLD, null, 0, 4, Theme.SHADOW);
-		d.textInBox(g, key, cap, 30, Color.BLACK);
-		d.textAt(g, label, KEYS_X + KEYS_W / 2.0, top + 62.0, 26, Color.BLACK);
+		d.pen.box(g, cap, 11, Theme.GOLD, null, 0, 4, Theme.SHADOW);
+		d.pen.textInBox(g, key, cap, 30, Color.BLACK);
+		d.pen.textAt(g, label, KEYS_X + KEYS_W / 2.0, top + 62.0, 26, Color.BLACK);
 	}
 }

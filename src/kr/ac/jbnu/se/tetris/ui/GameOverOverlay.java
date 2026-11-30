@@ -34,6 +34,8 @@ class GameOverOverlay extends DesignPanel {
 
 	private static final int BUTTON_W = 281, BUTTON_H = 131;
 	private static final int[] BUTTON_X = { 689, 1030 };
+	/** 버튼이 '메인으로' 하나뿐일 때 (네트워크 대전·땅따먹기) 가운데 자리 */
+	private static final int SINGLE_BUTTON_X = 860;
 	private static final float TITLE_SIZE = 75f, BIG_SIZE = 64f, TEXT_SIZE = 36f;
 
 	private final String title, scoreText, coinText;
@@ -59,11 +61,13 @@ class GameOverOverlay extends DesignPanel {
 	/**
 	 * 대전 결과. names 예) "1P" / "2P", results 예) "WIN" / "LOSE" / "DRAW".
 	 * lines / items 가 null 이면 그 줄을 그리지 않는다. note 는 카드 아래 한 줄 (정산 결과), 없으면 null.
+	 * first 가 null 이면 '메인으로' 버튼 하나만 둔다. (네트워크 대전은 다시하기가 없다)
 	 */
 	GameOverOverlay(String[] names, String[] results, int[] scores, int[] lines, int[] items, String note,
 			String first, Runnable onFirst, Runnable onMenu) {
-		this("GAME OVER", null, null, note, new String[] { first, "메인으로" },
-				new Runnable[] { onFirst, onMenu }, names, results,
+		this("GAME OVER", null, null, note,
+				first == null ? new String[] { "메인으로" } : new String[] { first, "메인으로" },
+				first == null ? new Runnable[] { onMenu } : new Runnable[] { onFirst, onMenu }, names, results,
 				new String[] { String.format("%,d", scores[0]), String.format("%,d", scores[1]) },
 				lines == null ? null : new String[] { "Line  " + lines[0], "Line  " + lines[1] },
 				items == null ? null : new String[] { "Item  " + items[0], "Item  " + items[1] });
@@ -97,7 +101,7 @@ class GameOverOverlay extends DesignPanel {
 		Ui.bind(this, KeyEvent.VK_UP, "overUp", () -> move(-1));
 		Ui.bind(this, KeyEvent.VK_DOWN, "overDown", () -> move(+1));
 		Ui.bind(this, KeyEvent.VK_ENTER, "overEnter", this::choose);
-		for (int i = 0; i < 2; i++) {
+		for (int i = 0; i < buttons.length; i++) {
 			final int index = i;
 			onClick(button(i), () -> {
 				selected = index;
@@ -111,7 +115,7 @@ class GameOverOverlay extends DesignPanel {
 	}
 
 	private void move(int d) {
-		selected = (selected + d + 2) % 2;
+		selected = (selected + d + buttons.length) % buttons.length;
 		Sfx.play(Sfx.Sound.MOVE);
 		repaint();
 	}
@@ -122,57 +126,58 @@ class GameOverOverlay extends DesignPanel {
 	}
 
 	private Rectangle button(int index) {
-		return new Rectangle(BUTTON_X[index], versus() ? WIDE_BUTTON_TOP : BUTTON_TOP, BUTTON_W, BUTTON_H);
+		int x = buttons.length == 1 ? SINGLE_BUTTON_X : BUTTON_X[index];
+		return new Rectangle(x, versus() ? WIDE_BUTTON_TOP : BUTTON_TOP, BUTTON_W, BUTTON_H);
 	}
 
 	@Override
 	void paintDesign(Graphics2D g) {
-		drawScrim(g);
+		pen.drawScrim(g);
 		if (versus())
 			paintVersus(g);
 		else
 			paintSingle(g);
 
-		for (int i = 0; i < 2; i++)
-			smallOval(g, button(i), buttons[i], TEXT_SIZE, i == selected);
+		for (int i = 0; i < buttons.length; i++)
+			parts.smallOval(g, button(i), buttons[i], TEXT_SIZE, i == selected);
 	}
 
 	private void paintSingle(Graphics2D g) {
-		darkCard(g, CARD);
-		textCentered(g, title, TITLE_TOP, TITLE_SIZE, Color.WHITE);
-		textCentered(g, scoreText, SCORE_TOP, BIG_SIZE, Color.WHITE);
+		parts.darkCard(g, CARD);
+		pen.textCentered(g, title, TITLE_TOP, TITLE_SIZE, Color.WHITE);
+		pen.textCentered(g, scoreText, SCORE_TOP, BIG_SIZE, Color.WHITE);
 		int top = STAT_TOP;
 		for (String s : stats) {
-			textCentered(g, s, top, TEXT_SIZE, Color.WHITE);
+			pen.textCentered(g, s, top, TEXT_SIZE, Color.WHITE);
 			top += STAT_STEP;
 		}
 		if (coinText != null)
-			textCentered(g, coinText, top, TEXT_SIZE, Theme.YELLOW);
+			pen.textCentered(g, coinText, top, TEXT_SIZE, Theme.YELLOW);
 	}
 
 	private void paintVersus(Graphics2D g) {
-		darkCard(g, WIDE);
-		textCentered(g, title, WIDE_TITLE_TOP, TITLE_SIZE, Color.WHITE);
+		parts.darkCard(g, WIDE);
+		pen.textCentered(g, title, WIDE_TITLE_TOP, TITLE_SIZE, Color.WHITE);
 
 		for (int i = 0; i < SIDES.length; i++) {
 			Rectangle r = SIDES[i];
 			double cx = r.x + r.width / 2.0;
 			Color fill = "LOSE".equals(results[i]) ? LOSE_FILL : Theme.CREAM;
-			box(g, r, 15, fill, Theme.BROWN, 10, 19, Theme.SHADOW);
+			pen.box(g, r, 15, fill, Theme.BROWN, 10, 19, Theme.SHADOW);
 
-			int badgeW = Math.max(112, textWidth(g, names[i], 40) + 50);
+			int badgeW = Math.max(112, pen.textWidth(g, names[i], 40) + 50);
 			Rectangle badge = new Rectangle((int) Math.round(cx - badgeW / 2.0), r.y + 31, badgeW, 69);
-			box(g, badge, 34, BADGE[i], null, 0, 0, null);
-			textInBox(g, names[i], badge, 40, Color.BLACK);
+			pen.box(g, badge, 34, BADGE[i], null, 0, 0, null);
+			pen.textInBox(g, names[i], badge, 40, Color.BLACK);
 
-			textAt(g, results[i], cx, r.y + 118, BIG_SIZE, Color.BLACK);
-			textAt(g, sideScores[i], cx, r.y + 212, BIG_SIZE, Color.BLACK);
+			pen.textAt(g, results[i], cx, r.y + 118, BIG_SIZE, Color.BLACK);
+			pen.textAt(g, sideScores[i], cx, r.y + 212, BIG_SIZE, Color.BLACK);
 			if (sideLines != null)
-				textAt(g, sideLines[i], cx, r.y + 307, TEXT_SIZE, Color.BLACK);
+				pen.textAt(g, sideLines[i], cx, r.y + 307, TEXT_SIZE, Color.BLACK);
 			if (sideItems != null)
-				textAt(g, sideItems[i], cx, r.y + 351, TEXT_SIZE, Color.BLACK);
+				pen.textAt(g, sideItems[i], cx, r.y + 351, TEXT_SIZE, Color.BLACK);
 		}
 		if (coinText != null)
-			textCentered(g, coinText, NOTE_TOP, NOTE_SIZE, Theme.YELLOW);
+			pen.textCentered(g, coinText, NOTE_TOP, NOTE_SIZE, Theme.YELLOW);
 	}
 }

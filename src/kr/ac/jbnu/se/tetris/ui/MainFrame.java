@@ -192,22 +192,26 @@ public class MainFrame extends JFrame {
 				() -> showScreen(kind), () -> showScreen(MENU)));
 	}
 
-	/** 대전 결과. 배열은 [0] = 왼쪽 보드, [1] = 오른쪽 보드. coins 는 정산으로 받은 코인. */
+	/**
+	 * 대전 결과. 배열은 [0] = 왼쪽 보드, [1] = 오른쪽 보드. coins 는 정산으로 받은 코인.
+	 * 네트워크 대전(VERSUS)은 연결이 이미 닫혀서 '다시하기' 없이 '메인으로' 만 둔다.
+	 */
 	void showVersusResult(String[] names, String[] results, int[] scores, int[] lines, int[] items,
 			int coins, String kind) {
 		if (WIN.equals(results[0]) || (LOCAL.equals(kind) && WIN.equals(results[1])))
 			Sfx.play(Sfx.Sound.WIN);         // 한 화면 2인은 누가 이기든 승리 소리
+		String again = VERSUS.equals(kind) ? null : "다시하기";
 		showOverlay(new GameOverOverlay(names, results, scores, lines, items,
-				coins > 0 ? "코인 +" + coins : null, "다시하기", () -> showScreen(kind), () -> showScreen(MENU)));
+				coins > 0 ? "코인 +" + coins : null, again, () -> showScreen(kind), () -> showScreen(MENU)));
 	}
 
-	/** 땅따먹기 결과. note 는 정산 문구. 어느 버튼이든 누르면 onLeave 를 먼저 돌린다. (연결 닫기) */
+	/**
+	 * 땅따먹기 결과. note 는 정산 문구. '메인으로' 를 누르면 onLeave 를 먼저 돌린다. (연결 닫기)
+	 * 네트워크 모드라 '다시하기' 는 두지 않는다. (팀 결정)
+	 */
 	void showSharedResult(String[] results, int[] scores, String note, Runnable onLeave) {
 		showOverlay(new GameOverOverlay(new String[] { "1P", "2P" }, results, scores, null, null, note,
-				"로비로", () -> {
-					onLeave.run();
-					showScreen(LOBBY);
-				}, () -> {
+				null, null, () -> {
 					onLeave.run();
 					showScreen(MENU);
 				}));
@@ -234,7 +238,7 @@ public class MainFrame extends JFrame {
 					clearOverlay();
 					onResume.run();
 				},
-				() -> showScreen(kind),
+				VERSUS.equals(kind) ? null : () -> showScreen(kind),   // 네트워크 대전은 다시하기 없음
 				() -> showScreen(MENU),
 				() -> showOverlay(new SettingsScreen(() -> showPause(kind, onResume))),
 				GameKeys.guide(kind)));

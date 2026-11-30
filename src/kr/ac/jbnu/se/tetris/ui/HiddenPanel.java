@@ -173,22 +173,22 @@ class HiddenPanel extends DesignPanel {
 
 	@Override
 	void paintDesign(Graphics2D g) {
-		background(g, SKY);
-		titlePill(g, "HIDDEN LEVEL");
+		pen.background(g, SKY);
+		parts.titlePill(g, "HIDDEN LEVEL");
 
 		// 판 상자. 고른 판만 빨간 테두리다
 		for (int i = 0; i < SLOTS.length; i++)
-			boardFrame(g, views[i].getBounds(), i == selected ? Theme.RED : Theme.BROWN);
+			parts.boardFrame(g, views[i].getBounds(), i == selected ? Theme.RED : Theme.BROWN);
 
-		awningPanel(g, SCORE, "SCORE");
-		textInBox(g, String.format("%,d", total()), below(SCORE, 16), 48, Color.BLACK);
+		parts.awningPanel(g, SCORE, "SCORE");
+		pen.textInBox(g, String.format("%,d", total()), below(SCORE, 16), 48, Color.BLACK);
 
-		awningPanel(g, PICK, "BOARD");
-		textInBox(g, NAMES[selected], below(PICK, 16), 48, Color.BLACK);
+		parts.awningPanel(g, PICK, "BOARD");
+		pen.textInBox(g, NAMES[selected], below(PICK, 16), 48, Color.BLACK);
 
-		awningPanel(g, GIMMICK, "GIMMICK");
+		parts.awningPanel(g, GIMMICK, "GIMMICK");
 		Rectangle in = below(GIMMICK, 16);
-		gimmickIcons(g, boards[selected].getGame().getGimmick(),
+		parts.gimmickIcons(g, boards[selected].getGame().getGimmick(),
 				in.x + 10, in.y + (in.height - GIMMICK_ICON) / 2, GIMMICK_ICON, GIMMICK_GAP);
 
 		String[] hints = {
@@ -197,7 +197,7 @@ class HiddenPanel extends DesignPanel {
 				"Esc 일시정지",
 		};
 		for (int i = 0; i < hints.length; i++)
-			text(g, hints[i], HINT_X, HINT_TOP + i * HINT_STEP, HINT_SIZE, Theme.TEXT);
+			pen.text(g, hints[i], HINT_X, HINT_TOP + i * HINT_STEP, HINT_SIZE, Theme.TEXT);
 
 		drawGear(g);
 	}

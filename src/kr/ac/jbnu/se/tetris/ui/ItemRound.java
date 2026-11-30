@@ -4,6 +4,7 @@ import kr.ac.jbnu.se.tetris.game.GameBoard;
 import kr.ac.jbnu.se.tetris.game.Sfx;
 import kr.ac.jbnu.se.tetris.game.Tetrominoes;
 import kr.ac.jbnu.se.tetris.item.Attack;
+import kr.ac.jbnu.se.tetris.network.ItemMessage;
 import kr.ac.jbnu.se.tetris.network.NetworkMatch;
 import kr.ac.jbnu.se.tetris.save.Wallet;
 
@@ -19,6 +20,7 @@ import javax.swing.SwingUtilities;
  *
  * 상점에서 산 가방(Wallet)을 이번 판의 더미로 옮기고, 시작 아이템을 고르게 한 뒤 남은 것을
  * 손패에 나눠 준다. 사용 키를 누르면 가방에서 빼고 효과를 건다. 점수 500점마다 하나씩 더 준다.
+ * 네트워크 대전에서 상대가 건 아이템을 받는 것(receive)도 여기서 한다.
  */
 final class ItemRound {
 
@@ -180,5 +182,40 @@ final class ItemRound {
 		rival.notice(attack.label + " 공격 받음!", -1);
 		rival.effect(Theme.RED, true);
 		rival.board().repaint();
+	}
+
+	// 받기 (네트워크 대전)
+
+	/** 상대가 나에게 아이템을 썼다. 교환이면 답장까지 하고, 아니면 내 판에 효과를 건다. */
+	void receive(ItemMessage item) {
+		PlayerView me = players[0];
+		if (!item.reply)
+			players[1].countUse();
+		me.notice("상대 " + item.attack.label + "!", -1);
+		if (!item.reply)
+			me.effect(Theme.RED, true);
+		if (item.attack == Attack.SWAP)
+			receiveSwap(item);
+		else
+			me.board().getGame().getGimmick().apply(item.attack);
+		me.board().repaint();
+	}
+
+	/**
+	 * 블록 교환을 받는다.
+	 *
+	 * 먼저 받은 쪽은 상대 블록을 받고 자기 것을 답장으로 돌려준다. 답장을 받은 쪽은
+	 * 거기 실린 블록으로 바꾸기만 한다. 내가 못 받는 상황이면 빈 모양을 돌려보내서
+	 * 상대도 그대로 두게 한다. 그래야 블록이 늘거나 사라지지 않는다.
+	 */
+	private void receiveSwap(ItemMessage item) {
+		GameBoard mine = players[0].board().getGame();
+		if (item.reply) {
+			mine.replaceCurrentPiece(item.piece);
+			return;
+		}
+		Tetrominoes current = mine.currentType();
+		boolean took = mine.replaceCurrentPiece(item.piece);
+		match.replySwap(took ? current : Tetrominoes.NoShape);
 	}
 }
