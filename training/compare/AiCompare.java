@@ -1,5 +1,11 @@
-package kr.ac.jbnu.se.tetris.ai;
+package training.compare;
 
+import kr.ac.jbnu.se.tetris.ai.Evaluator;
+import kr.ac.jbnu.se.tetris.ai.HeuristicEvaluator;
+import kr.ac.jbnu.se.tetris.ai.Move;
+import kr.ac.jbnu.se.tetris.ai.NeuralEvaluator;
+import kr.ac.jbnu.se.tetris.ai.NeuralNet;
+import kr.ac.jbnu.se.tetris.ai.TetrisAI;
 import kr.ac.jbnu.se.tetris.game.GameBoard;
 import kr.ac.jbnu.se.tetris.game.Shape;
 import kr.ac.jbnu.se.tetris.game.Tetrominoes;
@@ -85,7 +91,7 @@ public class AiCompare {
 
         List<Result[]> table = new ArrayList<>();
         try (PrintWriter csv = new PrintWriter(args[0], "UTF-8")) {
-            csv.print('﻿');
+            csv.print('\uFEFF');
             csv.println("AI,seed,지운 줄,놓은 블록,최대 높이,끝까지 버팀,한 수 평균 ms(Java),한 수 최대 ms(Java)");
             System.out.println("한 판 최대 " + cap + "블록, " + GAMES + "판씩");
             for (Bot bot : bots) {

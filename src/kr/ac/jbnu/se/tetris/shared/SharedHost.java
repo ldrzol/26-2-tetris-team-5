@@ -115,6 +115,9 @@ class SharedHost extends SharedSession {
         view.showStatus("남은 시간 " + left / 60 + ":" + String.format("%02d", left % 60));
         connection.send(new SharedStateMessage(game));
         finish(game, 0);
+        if (game.isGameOver()) {
+            fallTimer.stop();   // 판이 끝났으면 더 보내지 않는다
+        }
     }
 
     /** 참가자에게서 받은 메시지: 준비 신호(READY) 또는 키 입력(InputMessage). */

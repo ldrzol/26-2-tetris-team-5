@@ -13,9 +13,13 @@ check.txt   : 검증용 입력 5개와 파이썬이 계산한 점수 (나중에 
 import sys
 
 import torch
+from torch import nn
+
+from src.deep_q_network import DeepQNetwork
 
 model_path = sys.argv[1] if len(sys.argv) > 1 else "my_models_best/best_2607_398"
-model = torch.load(model_path, weights_only=False, map_location="cpu")
+torch.serialization.add_safe_globals([DeepQNetwork, nn.Sequential, nn.Linear, nn.ReLU])
+model = torch.load(model_path, weights_only=True, map_location="cpu")
 model.eval()
 
 layers = [model.conv1[0], model.conv2[0], model.conv3[0]]

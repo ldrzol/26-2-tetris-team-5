@@ -4,6 +4,7 @@ import javax.swing.SwingUtilities;
 
 import kr.ac.jbnu.se.tetris.network.InputMessage;
 import kr.ac.jbnu.se.tetris.network.PeerConnection;
+import kr.ac.jbnu.se.tetris.save.Wallet;
 
 /**
  * 땅따먹기 한 판의 공통 부분. 방장/참가자가 다른 부분만 하위 클래스가 채운다.
@@ -81,8 +82,9 @@ public abstract class SharedSession {
         if (settled) {
             return;   // 이미 결과가 나왔으면 할 것이 없다
         }
-        settled = true;   // 끊긴 뒤에는 결과·정산을 하지 않는다 (끊겼을 때 정산 규칙은 팀과 정하기)
+        settled = true;   // 끊긴 뒤에는 승패가 없다
         onClosed();
-        view.showStatus("상대와 연결이 끊어졌습니다 - Esc 로 나가세요");
+        Wallet.addCoins(fee);   // 승패가 없으므로 낸 참가비를 돌려받는다
+        view.showStatus("상대와 연결이 끊어져 참가비를 돌려받았습니다 - Esc 로 나가세요");
     }
 }

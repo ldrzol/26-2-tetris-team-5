@@ -161,6 +161,8 @@ final class GameKeys {
 	static String reservedUse(int code) {
 		if (code == KeyEvent.VK_ESCAPE || code == KeyEvent.VK_P)
 			return "일시 정지";
+		if (code >= KeyEvent.VK_NUMPAD0 && code <= KeyEvent.VK_NUMPAD3)
+			return "아이템 숫자판";
 		for (int hand = 0; hand < ITEM_USE.length; hand++) {
 			if (code == ITEM_USE[hand])
 				return "아이템 사용";

@@ -8,6 +8,7 @@ import kr.ac.jbnu.se.tetris.network.ItemMessage;
 import kr.ac.jbnu.se.tetris.network.NetworkMatch;
 import kr.ac.jbnu.se.tetris.rule.ItemHand;
 import kr.ac.jbnu.se.tetris.save.Wallet;
+import java.awt.event.KeyEvent;
 
 import java.util.Random;
 import java.util.function.BooleanSupplier;
@@ -67,6 +68,17 @@ final class ItemRound {
 			Ui.bind(panel, GameKeys.ITEM_SELECT[keys][i], "pick" + player + slot, () -> view.select(slot));
 			panel.onClick(PlayerView.itemSlot(player, slot), () -> view.select(slot));
 		}
+
+			// 숫자판도 된다. 한 화면 2인이면 2P, 혼자 조종하면 내가 쓴다
+			if (!local || player == 1) {
+				for (int i = 0; i < ItemHand.HAND_SIZE; i++) {
+					final int slot = i;
+					Ui.bind(panel, KeyEvent.VK_NUMPAD1 + i, "padPick" + slot, () -> view.select(slot));
+				}
+				Ui.bind(panel, KeyEvent.VK_NUMPAD0, "padUse", () -> use(player, view.picked()));
+			}
+
+
 		Ui.bind(panel, GameKeys.ITEM_USE[keys], "use" + player, () -> use(player, view.picked()));
 	}
 
