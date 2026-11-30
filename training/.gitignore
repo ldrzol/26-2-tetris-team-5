@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+tensorboard/
+trained_models/
+classes/
+/weights.txt
+/check.txt
