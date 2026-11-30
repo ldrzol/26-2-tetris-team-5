@@ -210,7 +210,8 @@ public class MainFrame extends JFrame {
 	 * 네트워크 모드라 '다시하기' 는 두지 않는다. (팀 결정)
 	 */
 	void showSharedResult(String[] results, int[] scores, String note, Runnable onLeave) {
-		showOverlay(new GameOverOverlay(new String[] { "1P", "2P" }, results, scores, null, null, note,
+		// 땅따먹기 점수 = 지운 줄 수
+		showOverlay(new GameOverOverlay(new String[] { "1P", "2P" }, results, scores, scores, null, note,
 				null, null, () -> {
 					onLeave.run();
 					showScreen(MENU);
@@ -233,14 +234,24 @@ public class MainFrame extends JFrame {
 	 * 게임 화면은 그대로 두고 덮개만 바꿔 끼우므로, 환경 설정에 다녀와도 판이 남아 있다.
 	 */
 	void showPause(String kind, Runnable onResume) {
+		showPause(kind, onResume, null);
+	}
+
+	/** onLeave: 나가기 전에 할 정리 (땅따먹기는 연결 닫기). 없으면 null. */
+	void showPause(String kind, Runnable onResume, Runnable onLeave) {
+		boolean network = VERSUS.equals(kind) || SHARED.equals(kind);
 		showOverlay(new PauseOverlay(
 				() -> {
 					clearOverlay();
 					onResume.run();
 				},
-				VERSUS.equals(kind) ? null : () -> showScreen(kind),   // 네트워크 대전은 다시하기 없음
-				() -> showScreen(MENU),
-				() -> showOverlay(new SettingsScreen(() -> showPause(kind, onResume))),
+				network ? null : () -> showScreen(kind),   // 네트워크 대전·땅따먹기는 다시하기 없음
+				() -> {
+					if (onLeave != null)
+						onLeave.run();
+					showScreen(MENU);
+				},
+				() -> showOverlay(new SettingsScreen(() -> showPause(kind, onResume, onLeave))),
 				GameKeys.guide(kind)));
 	}
 

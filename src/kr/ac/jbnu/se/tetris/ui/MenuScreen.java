@@ -18,7 +18,7 @@ import java.util.function.IntConsumer;
 class MenuScreen extends DesignPanel {
 
 	// 메인 화면 (Figma "리팩 - 메인 화면"). 디자인의 두 버튼 위에 상점 버튼을 하나 더 얹었다.
-	private static final Rectangle HOME_LOGO = new Rectangle(468, 109, 1064, 302);
+	private static final Rectangle HOME_LOGO = new Rectangle(404, 66, 1192, 368);   // 그림 비율 1252:387
 	private static final int HOME_X = 1406, HOME_W = 394, HOME_H = 184;
 	private static final int[] HOME_TOP = { 700, 915, 1130 };
 	private static final float HOME_SIZE = 80f;
@@ -28,7 +28,7 @@ class MenuScreen extends DesignPanel {
 	private static final int TITLE_TOP = 300;
 	private static final int ITEM_X = 758, ITEM_W = 481, ITEM_H = 184, ITEM_STEP = 248;
 	private static final int TOP_3 = 552, TOP_2 = 600;
-	private static final float ITEM_SIZE = 64f, ITEM_SIZE_2 = 72f;   // 버튼이 둘이면 글자가 크다
+	private static final float ITEM_SIZE = 84f, ITEM_SIZE_2 = 76f;   // 버튼이 둘인 메뉴는 글자 수가 많아 조금 작게
 
 	/** 디자인에 없는 안내문 자리. 로비의 연결 상태처럼 꼭 필요한 경우에만 쓴다. */
 	private static final int STATUS_TOP = 1150, STATUS_H = 97;

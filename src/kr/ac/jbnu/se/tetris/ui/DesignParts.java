@@ -26,8 +26,20 @@ import java.util.List;
 final class DesignParts {
 
 	private static final Image COIN_ICON = DesignPainter.image("images/ui_coin.png");
-	private static final Image OVAL = DesignPainter.image("images/ui_oval.png");
-	private static final Image OVAL_SMALL = DesignPainter.image("images/ui_oval_small.png");
+	private static final Image PLATE = DesignPainter.image("images/ui_plate.png");
+	private static final Image BOTTLE = DesignPainter.image("images/ui_bottle.png");
+	private static final Image BOTTLE_SQUEEZE = DesignPainter.image("images/ui_bottle_squeeze.png");
+
+	/** 메뉴판 카드 (빈 판). 일시 정지 / 결과 덮개에 쓴다. 제목 글씨 그림은 위 가장자리에 걸쳐 따로 그린다. */
+	private static final Image MENU_CARD = DesignPainter.image("images/card_menu.png");
+	static final Image TITLE_CLEAR = DesignPainter.image("images/title_clear.png");
+	static final Image TITLE_WIN = DesignPainter.image("images/title_win.png");
+	static final Image TITLE_LOSE = DesignPainter.image("images/title_lose.png");
+	static final Image TITLE_DRAW = DesignPainter.image("images/title_draw.png");
+	/** 제목 높이 (전체 높이 비율), 제목 중 카드 위로 삐져나오는 몫, 제목 최대 너비 (카드 너비 비율) */
+	private static final double TITLE_H = 0.16, TITLE_ABOVE = 0.45, TITLE_MAX_W = 0.92;
+	/** 카드 안쪽 여백 (카드 너비 비율) */
+	private static final double CARD_IN_X = 0.08;
 
 	private static final int GAUGE_H = 8, GAUGE_GAP = 4;
 	private static final double LOW_TIME = 0.3;
@@ -146,16 +158,82 @@ final class DesignParts {
 				(int) Math.round(r.width * kw), (int) Math.round(r.height * kh)));
 	}
 
-	/** 손그림 타원 버튼. 그림에 그림자가 붙어 있어서 타원 자리보다 조금 크게 그린다. */
-	void ovalButton(Graphics2D g, Rectangle r, String text, float size) {
-		insetImage(g, OVAL, r, 0.0268, 0.0532, 1.0541, 1.1524);
-		pen.textInBox(g, text, r, size, Theme.TITLE_TEXT);
+	/** 접시·글자 크기 비율. 클릭 영역은 r 그대로. */
+	private static final double PLATE_SCALE = 0.9;
+	private static final double TEXT_SCALE = 0.75;
+	/** 접시 그림 전체 높이 / 윗면 높이 (아래 두께만큼 더 길다). */
+	private static final double PLATE_DEPTH = 661.0 / 560;
+
+	/** 접시 윗면을 r 가운데에 PLATE_SCALE 크기로 맞추고, 두께는 그 밑으로 그린다. 글자가 들어갈 안쪽 우묵한 칸을 돌려준다. */
+	private Rectangle plate(Graphics2D g, Rectangle r) {
+		double pad = (1 - PLATE_SCALE) / 2;
+		insetImage(g, PLATE, r, -pad, -pad, PLATE_SCALE, PLATE_SCALE * PLATE_DEPTH);
+		// 안쪽 칸: 그림 윗면(높이 560) 기준 y 113~517
+		double faceY = r.y + r.height * pad, faceH = r.height * PLATE_SCALE;
+		return new Rectangle(r.x, (int) Math.round(faceY + faceH * 113 / 560), r.width, (int) Math.round(faceH * (517 - 113) / 560));
 	}
 
-	/** 작은 타원 버튼 (결과 카드의 다시하기 / 메인으로). 키보드로 고른 버튼은 글자가 빨갛다. */
+	/** 접시 버튼. */
+	void ovalButton(Graphics2D g, Rectangle r, String text, float size) {
+		pen.textInBox(g, text, plate(g, r), (float) (size * TEXT_SCALE), Theme.TITLE_TEXT);
+	}
+
+	/**
+	 * 케첩병 버튼 (일시 정지). r 에 병 그림을 꽉 채우고, 글자는 병 몸통의 크림색 칸에 넣는다. 고른 버튼은 글자가 빨갛다.
+	 * pressed 면 케첩이 짜지는 그림으로 바꾼다. 크림색 칸이 같은 자리에 오게 맞춰서 글자가 움직이지 않는다.
+	 */
+	void bottleButton(Graphics2D g, Rectangle r, String text, float size, boolean selected, boolean pressed) {
+		if (pressed)   // 짜는 그림(1461x639, 칸 709~1367 x 164~533)을 칸 기준으로 맞춘 비율
+			insetImage(g, BOTTLE_SQUEEZE, r, 0.4107, 0.1328, 1.4300, 1.1630);
+		else
+			pen.drawImage(g, BOTTLE, r);
+		// 크림색 칸: 그림(632x338) 기준 x 179~586, y 56~283
+		Rectangle label = new Rectangle((int) Math.round(r.x + r.width * 179 / 632.0), (int) Math.round(r.y + r.height * 56 / 338.0),
+				(int) Math.round(r.width * (586 - 179) / 632.0), (int) Math.round(r.height * (283 - 56) / 338.0));
+		pen.textInBox(g, text, label, size, selected ? Theme.RED : Theme.TITLE_TEXT);
+	}
+
+	/** 제목 없는 메뉴판 카드. 높이를 주면 그림 비율로 그리고 그 자리를 돌려준다. */
+	Rectangle menuBoard(Graphics2D g, double centerX, int top, int height) {
+		int w = (int) Math.round(height * MENU_CARD.getWidth(null) / (double) MENU_CARD.getHeight(null));
+		Rectangle card = new Rectangle((int) Math.round(centerX - w / 2.0), top, w, height);
+		pen.drawImage(g, MENU_CARD, card);
+		return card;
+	}
+
+	/** 메뉴판 카드의 너비. 전체 높이(제목 포함)를 주면 카드 그림 비율로 정한다. */
+	static int menuCardWidth(int height) {
+		double cardH = height * (1 - TITLE_H * TITLE_ABOVE);
+		return (int) Math.round(cardH * MENU_CARD.getWidth(null) / MENU_CARD.getHeight(null));
+	}
+
+	/**
+	 * 메뉴판 카드 + 위 가장자리에 걸친 제목 글씨 그림. top·height 는 제목까지 포함한 전체 자리.
+	 * 글자를 넣을 안쪽 칸 (제목 아래)을 돌려준다.
+	 */
+	Rectangle menuCard(Graphics2D g, Image title, double centerX, int top, int height) {
+		int titleH = (int) Math.round(height * TITLE_H);
+		int cardTop = top + (int) Math.round(titleH * TITLE_ABOVE);
+		int w = menuCardWidth(height);
+		Rectangle card = menuBoard(g, centerX, cardTop, top + height - cardTop);
+
+		double tw = titleH * title.getWidth(null) / (double) title.getHeight(null);
+		double th = titleH;
+		if (tw > w * TITLE_MAX_W) {   // 긴 제목은 카드 너비에 맞춰 줄인다
+			th *= w * TITLE_MAX_W / tw;
+			tw = w * TITLE_MAX_W;
+		}
+		pen.drawImage(g, title, new Rectangle((int) Math.round(centerX - tw / 2), (int) Math.round(top + (titleH - th) / 2),
+				(int) Math.round(tw), (int) Math.round(th)));
+
+		int inTop = top + titleH + (int) Math.round(height * 0.02);
+		return new Rectangle((int) Math.round(card.x + w * CARD_IN_X), inTop,
+				(int) Math.round(w * (1 - 2 * CARD_IN_X)), card.y + card.height - inTop - (int) Math.round(w * CARD_IN_X));
+	}
+
+	/** 작은 접시 버튼 (결과 카드의 다시하기 / 메인으로). 키보드로 고른 버튼은 글자가 빨갛다. */
 	void smallOval(Graphics2D g, Rectangle r, String text, float size, boolean selected) {
-		insetImage(g, OVAL_SMALL, r, 0.045, 0.0718, 1.0912, 1.205);
-		pen.textInBox(g, text, r, size, selected ? Theme.RED : Color.BLACK);
+		pen.textInBox(g, text, plate(g, r), (float) (size * TEXT_SCALE), selected ? Theme.RED : Color.BLACK);
 	}
 
 	/** 오른쪽을 가리키는 빨간 삼각형. (x = 오른쪽 꼭짓점, centerY = 세로 가운데) */

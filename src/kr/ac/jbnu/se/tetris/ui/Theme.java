@@ -67,6 +67,8 @@ final class Theme {
 	static final Color LOSE_FILL = new Color(0xA7A7A7);
 	/** 대전 결과 배지 [0] = 1P 하늘, [1] = 2P 분홍 */
 	static final Color[] PLAYER_BADGE = { new Color(0x89C8FD), new Color(0xFAB7CD) };
+	/** 땅따먹기 떨어지는 블록 테두리 [0] = 1P 하늘, [1] = 2P 분홍 (배지 색을 판 위에서 보이게 조금 진하게) */
+	static final Color[] PLAYER_OUTLINE = { new Color(0x4FA3EC), new Color(0xEE7FA6) };
 	/** 랭킹 메달 금·은·동, 메달 없는 순위 고리 */
 	static final Color[] MEDAL = { new Color(0xFFD45A), new Color(0xDDE1E6), new Color(0xE3A36B) };
 	static final Color PLAIN_RING = new Color(0xE8C9B6);
@@ -80,8 +82,6 @@ final class Theme {
 	/** 일시정지 / 결과 카드 */
 	static final Color DARK_CARD = new Color(0x3A3934);
 	static final Color DARK_CARD_BORDER = new Color(0xA8641A);
-	/** 일시정지 카드 (뒤가 조금 비친다) */
-	static final Color DARK_CARD_GLASS = alpha(DARK_CARD, 220);
 
 	/** 대전 점수판 칠판 초록 */
 	static final Color CHALK = new Color(0x004701);
@@ -100,15 +100,19 @@ final class Theme {
 	static final Color BROWN_SHADOW_MID = alpha(BROWN, 204);
 	static final Color BROWN_SHADOW_LIGHT = alpha(BROWN, 153);
 
-	/** 프로젝트에 같이 넣은 글꼴. 동글동글한 주아체 (OFL, font/OFL.txt). */
-	private static final String[] FONT_FILES = { "font/Jua-Regular.ttf" };
+	/**
+	 * 프로젝트에 같이 넣은 글꼴. 앞에서부터 쓴다.
+	 *  - 학교안심 둥근미소 B (KERIS, OFL, font/OFL-Dunggeunmiso.txt) : 통통하고 둥근 글씨
+	 *  - 주아체 (OFL, font/OFL.txt) : 예전 글꼴, 위 파일을 못 읽을 때
+	 */
+	private static final String[] FONT_FILES = { "font/HakgyoansimDunggeunmiso-B.ttf", "font/Jua-Regular.ttf" };
 
 	/** 파일이 없을 때 찾아볼, 이 컴퓨터에 설치된 폰트 이름. */
 	private static final String SYSTEM_FONT_NAME = "배달의민족 주아";
 
 	private static final Font BASE = loadFont();
 
-	/** 주아체에 없는 기호(← · … − 등)를 대신 그릴 글꼴. 크기는 쓰는 쪽에서 deriveFont 로 맞춘다. */
+	/** 글꼴에 없는 기호(← · … − 등)를 대신 그릴 글꼴. 크기는 쓰는 쪽에서 deriveFont 로 맞춘다. */
 	static final Font FALLBACK_FONT = new Font(Font.DIALOG, Font.BOLD, 12);
 
 	private Theme() {

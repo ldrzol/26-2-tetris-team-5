@@ -2,7 +2,6 @@ package kr.ac.jbnu.se.tetris.ui;
 
 import kr.ac.jbnu.se.tetris.game.Sfx;
 
-import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
@@ -18,26 +17,33 @@ import java.awt.event.KeyEvent;
 class PauseOverlay extends DesignPanel {
 
 	// Figma "리팩 - 일시 정지" 수치 (디자인 기준 픽셀)
-	private static final Rectangle CARD = new Rectangle(627, 255, 746, 912);
-	private static final int TITLE_TOP = 347;
-	private static final float TITLE_SIZE = 75f;
+	/** 제목 없는 메뉴판 카드. 안쪽 칸은 대략 y 230~1060 */
+	private static final int CARD_TOP = 180, CARD_H = 920, CARD_CENTER_X = DESIGN_W / 2;
 
-	private static final int ITEM_X = 970, ITEM_TOP = 653, ITEM_STEP = 85, ITEM_H = 70;
-	private static final float ITEM_SIZE = 48f;
-	private static final int ARROW_RIGHT = 903, ARROW_SIZE = 50;
+	/** 케첩병 버튼 세로 줄. 그림(632:338)보다 납작하게 그린다. 버튼 수에 맞춰 제목 아래 남은 칸 가운데에 모은다. */
+	private static final int BUTTON_W = 332, BUTTON_H = 135, BUTTON_STEP = 155;
+	private static final int BUTTONS_TOP = 230, BUTTONS_BOTTOM = 1060;
+	private static final float ITEM_SIZE = 40f;
 
 	private static final String[] ALL_ITEMS = { "계속하기", "다시하기", "나가기", "설정으로" };
 	/** 네트워크 대전은 다시하기가 없다 */
 	private static final String[] NO_RETRY_ITEMS = { "계속하기", "나가기", "설정으로" };
 
-	/** 카드 아래 조작키 안내 (디자인에 없지만 있던 기능이라 남긴다) */
-	private static final int KEYS_TOP = 1200, KEYS_STEP = 38, KEYS_PAD = 12;
+	/** 카드 아래 조작키 안내 메모 (디자인에 없지만 있던 기능이라 남긴다) */
+	private static final int KEYS_TOP = 1150, KEYS_STEP = 38, KEYS_PAD_X = 36, KEYS_PAD_Y = 14;
+	private static final int KEYS_RADIUS = 22, KEYS_BORDER = 6, KEYS_SHADOW_DY = 6;
 	private static final float KEYS_SIZE = 24f;
 
 	private final String[] items;
 	private final transient Runnable[] actions;
 	private final String[] keyLines;
 	private int selected = 0;
+	/** 눌린 버튼 (케첩 짜는 그림). -1 이면 없음. */
+	private int pressed = -1;
+	/** 마우스가 올라가 있는 버튼. -1 이면 없음. 올라가 있는 동안 짜는 그림을 보여 준다. */
+	private int hovered = -1;
+	/** 짜는 그림을 보여 주고 나서 동작하기까지 (ms) */
+	private static final int PRESS_MS = 220;
 
 	/** onRetry 가 null 이면 '다시하기' 줄을 빼고 세 줄만 둔다. */
 	PauseOverlay(Runnable onResume, Runnable onRetry, Runnable onExit, Runnable onSettings, String[] keyLines) {
@@ -53,10 +59,56 @@ class PauseOverlay extends DesignPanel {
 
 		Ui.bind(this, KeyEvent.VK_UP, "pauseUp", () -> move(-1));
 		Ui.bind(this, KeyEvent.VK_DOWN, "pauseDown", () -> move(+1));
-		Ui.bind(this, KeyEvent.VK_ENTER, "pauseEnter", () -> actions[selected].run());
+		Ui.bind(this, KeyEvent.VK_ENTER, "pauseEnter", () -> press(selected));
 
-		for (int i = 0; i < items.length; i++)
-			onClick(row(i), actions[i]);
+		for (int i = 0; i < items.length; i++) {
+			final int index = i;
+			onClick(row(i), () -> press(index));
+		}
+
+		java.awt.event.MouseAdapter hover = new java.awt.event.MouseAdapter() {
+			@Override
+			public void mouseMoved(java.awt.event.MouseEvent e) {
+				hover(e.getPoint());
+			}
+
+			@Override
+			public void mouseDragged(java.awt.event.MouseEvent e) {
+				hover(e.getPoint());
+			}
+
+			@Override
+			public void mouseExited(java.awt.event.MouseEvent e) {
+				hover(null);
+			}
+		};
+		addMouseMotionListener(hover);
+		addMouseListener(hover);
+	}
+
+	/** 마우스 위치의 버튼을 고르고 짜는 그림으로 바꾼다. 버튼 밖이면 원래 그림으로. */
+	private void hover(java.awt.Point p) {
+		int index = -1;
+		for (int i = 0; p != null && i < items.length; i++)
+			if (pen.screen(row(i)).contains(p))
+				index = i;
+		if (index == hovered)
+			return;
+		hovered = index;
+		if (index >= 0)
+			selected = index;
+		repaint();
+	}
+
+	/** 병을 짜는 그림을 잠깐 보여 준 뒤 동작한다. 그 사이 다시 눌러도 무시. */
+	void press(int index) {
+		if (pressed >= 0)
+			return;
+		pressed = selected = index;
+		repaint();
+		javax.swing.Timer t = new javax.swing.Timer(PRESS_MS, e -> actions[index].run());
+		t.setRepeats(false);
+		t.start();
 	}
 
 	private void move(int d) {
@@ -65,27 +117,29 @@ class PauseOverlay extends DesignPanel {
 		repaint();
 	}
 
-	/** 눌러서 고를 수 있는 한 줄. 글자보다 넉넉하게 카드 폭을 쓴다. */
+	/** index 번째 케첩병 버튼 자리. */
 	private Rectangle row(int index) {
-		return new Rectangle(CARD.x, ITEM_TOP + index * ITEM_STEP - 8, CARD.width, ITEM_H);
+		int total = (items.length - 1) * BUTTON_STEP + BUTTON_H;
+		int top = BUTTONS_TOP + (BUTTONS_BOTTOM - BUTTONS_TOP - total) / 2;
+		return new Rectangle(CARD_CENTER_X - BUTTON_W / 2, top + index * BUTTON_STEP, BUTTON_W, BUTTON_H);
 	}
 
 	@Override
 	void paintDesign(Graphics2D g) {
 		pen.drawScrim(g);
-		parts.darkCard(g, CARD);
-		pen.textCentered(g, "일시 정지", TITLE_TOP, TITLE_SIZE, Color.WHITE);
+		parts.menuBoard(g, CARD_CENTER_X, CARD_TOP, CARD_H);
 
 		for (int i = 0; i < items.length; i++)
-			pen.text(g, items[i], ITEM_X, ITEM_TOP + i * ITEM_STEP, ITEM_SIZE, Color.WHITE);
-		parts.arrow(g, ARROW_RIGHT, ITEM_TOP + selected * ITEM_STEP + 32, ARROW_SIZE);
+			parts.bottleButton(g, row(i), items[i], ITEM_SIZE, i == selected, i == pressed || i == hovered);
 
-		// 뒤 화면과 섞이지 않게 어두운 띠를 깔고 조작키를 적는다
-		g.setColor(Theme.DARK_CARD_GLASS);
-		Rectangle band = pen.screen(new Rectangle(0, KEYS_TOP - KEYS_PAD, DESIGN_W,
-				keyLines.length * KEYS_STEP + KEYS_PAD * 2));
-		g.fillRect(0, band.y, getWidth(), band.height);
+		// 카드 바로 아래 크림색 메모 상자에 조작키를 적는다 (글자 폭에 맞춘 크기)
+		int w = 0;
+		for (String line : keyLines)
+			w = Math.max(w, pen.textWidth(g, line, KEYS_SIZE));
+		Rectangle memo = new Rectangle(CARD_CENTER_X - w / 2 - KEYS_PAD_X, KEYS_TOP,
+				w + KEYS_PAD_X * 2, keyLines.length * KEYS_STEP + KEYS_PAD_Y * 2);
+		pen.box(g, memo, KEYS_RADIUS, Theme.CREAM, Theme.BROWN, KEYS_BORDER, KEYS_SHADOW_DY, Theme.SHADOW);
 		for (int i = 0; i < keyLines.length; i++)
-			pen.textCentered(g, keyLines[i], KEYS_TOP + i * KEYS_STEP, KEYS_SIZE, Color.WHITE);
+			pen.textCentered(g, keyLines[i], KEYS_TOP + KEYS_PAD_Y + i * KEYS_STEP, KEYS_SIZE, Theme.DARK_BROWN);
 	}
 }

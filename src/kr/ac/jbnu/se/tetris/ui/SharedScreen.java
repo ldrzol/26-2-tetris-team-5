@@ -17,7 +17,9 @@ import java.awt.event.KeyEvent;
  * 땅따먹기 화면. Figma "리팩 - 2인 모드(한 화면)". 넓은 판 하나를 둘이 같이 쓴다.
  *
  * 규칙과 통신은 SharedSession(방장/참가자)이 하고, 이 화면은 그리기와 키 입력만 맡는다.
- * 떨어지는 블록은 이름표와 같은 색 테두리(1P 빨강, 2P 파랑)로 누구 것인지 보여 준다. Esc 로 나간다.
+ * 떨어지는 블록은 그 사람 색 테두리(1P 하늘, 2P 분홍)로 누구 것인지 보여 준다.
+ * 톱니·Esc 는 일시 정지 메뉴, 왼쪽 위 뒤로 버튼은 나가기 확인.
+ * 네트워크라 판은 멈추지 않는다 (일시 정지 메뉴가 떠 있는 동안 내 키만 막힌다).
  * 점수가 오르면 그 사람 SCORE 상자 위에 "+점수" 가 잠깐 떠오른다.
  */
 class SharedScreen extends DesignPanel implements SharedSession.View {
@@ -31,6 +33,7 @@ class SharedScreen extends DesignPanel implements SharedSession.View {
 	private static final int SCORE_TOP = 859, SCORE_H = 452, PANEL_W = 359;
 
 	private static final int STATUS_TOP = 140, STATUS_H = 80;
+	private static final int SWATCH = 40;
 
 	private static final String LEAVE = "나가기";
 	private static final String STAY = "계속하기";
@@ -38,7 +41,6 @@ class SharedScreen extends DesignPanel implements SharedSession.View {
 	private final MainFrame frame;
 	private final SharedBoardView view = new SharedBoardView();
 	private final transient SharedSession session;
-	private final int me;
 	private final int fee;
 
 	private transient SharedState state;
@@ -51,7 +53,6 @@ class SharedScreen extends DesignPanel implements SharedSession.View {
 
 	SharedScreen(MainFrame frame, PeerConnection connection, boolean host, int fee) {
 		this.frame = frame;
-		this.me = host ? 0 : 1;
 		this.fee = fee;
 		view.setOpaque(false);   // 보드 상자의 하늘색이 비쳐야 한다
 		add(view);
@@ -64,7 +65,8 @@ class SharedScreen extends DesignPanel implements SharedSession.View {
 		key(KeyEvent.VK_C, "hold", InputMessage.Action.HOLD);
 		key(KeyEvent.VK_DOWN, "down", InputMessage.Action.DOWN);
 		key(KeyEvent.VK_SPACE, "drop", InputMessage.Action.DROP);
-		Ui.bind(this, KeyEvent.VK_ESCAPE, "leave", this::askLeave);
+		Ui.bind(this, KeyEvent.VK_ESCAPE, "pause", this::pause);
+		onGear(this::pause);
 		onBack(this::askLeave);
 
 		session = SharedSession.start(connection, host, fee, this);
@@ -75,6 +77,13 @@ class SharedScreen extends DesignPanel implements SharedSession.View {
 			if (isEnabled())     // 덮개가 떠 있으면 판을 건드리지 않는다
 				session.onKey(action);
 		});
+	}
+
+	/** 일시 정지 메뉴. 나가기를 고르면 연결을 닫는다. 다시하기는 없다 (재대전은 하지 않기로 함). */
+	private void pause() {
+		if (!isEnabled())
+			return;
+		frame.showPause(MainFrame.SHARED, () -> { }, session::close);
 	}
 
 	/** 나갈지 묻는다. 나가면 연결을 닫는다. (예전에는 창을 닫으면 나갔다) */
@@ -159,8 +168,6 @@ class SharedScreen extends DesignPanel implements SharedSession.View {
 		for (int p = 0; p < 2; p++) {
 			int x = COLUMN_X[p];
 			parts.smallOval(g, NAME_OVAL[p], (p + 1) + "P", 64, false);
-			if (p == me)
-				pen.textAt(g, "나", NAME_OVAL[p].x + NAME_OVAL[p].width + 24, NAME_OVAL[p].y + 36, 36, Theme.RED);
 
 			Rectangle next = new Rectangle(x, NEXT_TOP, PANEL_W, NEXT_H);
 			Rectangle hold = new Rectangle(x, HOLD_TOP, PANEL_W, HOLD_H);
@@ -174,7 +181,9 @@ class SharedScreen extends DesignPanel implements SharedSession.View {
 			}
 			pen.textAt(g, String.format("%,d", score(p)), x + PANEL_W / 2.0, SCORE_TOP + 149, 52, Color.BLACK);
 			pen.text(g, "블록 테두리", x + 34, SCORE_TOP + 284, 36, Color.BLACK);
-			pen.textRight(g, p == 0 ? "빨강" : "파랑", x + PANEL_W - 34, SCORE_TOP + 284, 36, SharedBoardView.OWNER[p]);
+			// 범례: 판 위 테두리와 같은 모양의 작은 견본
+			Rectangle swatch = new Rectangle(x + PANEL_W - 34 - SWATCH, SCORE_TOP + 284, SWATCH, SWATCH);
+			pen.box(g, swatch, 8, Color.WHITE, SharedBoardView.OWNER[p], 6, 0, null);
 			if (gainOn(p))
 				pen.textAt(g, "+" + String.format("%,d", gain[p]), x + PANEL_W / 2.0, SCORE_TOP + 205, 44, Theme.RED);
 		}
@@ -186,5 +195,6 @@ class SharedScreen extends DesignPanel implements SharedSession.View {
 			pen.textInBox(g, status, r, 34, Color.WHITE);
 		}
 		drawBack(g);
+		drawGear(g);
 	}
 }

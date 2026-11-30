@@ -8,6 +8,9 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.Area;
+import java.awt.geom.Rectangle2D;
 
 import javax.swing.JPanel;
 
@@ -15,12 +18,13 @@ import javax.swing.JPanel;
  * 땅따먹기 판 그리기. 두 사람이 한 판을 같이 쓴다.
  *
  * 칸은 1인·2인 대전과 같은 타일과 상점 스킨으로 칠한다. (예전에는 색 9개를 이 파일에 직접 적어 둬서
- * 스킨이 안 먹었다) 떨어지는 블록은 이름표와 같은 색 테두리로 누구 것인지 보여 준다.
+ * 스킨이 안 먹었다) 떨어지는 블록은 바깥 둘레에만 흰 테 + 그 사람 색(1P 하늘, 2P 분홍) 테두리를 둘러
+ * 누구 것인지 보여 준다. 결과 화면 배지와 같은 색이다.
  */
 class SharedBoardView extends JPanel {
 
-	/** 떨어지는 블록 테두리. [0] = 1P 빨강, [1] = 2P 파랑 (이름표·범례와 같다) */
-	static final Color[] OWNER = { Theme.RED, Theme.BLUE };
+	/** 떨어지는 블록 테두리. [0] = 1P 하늘, [1] = 2P 분홍 (범례·결과 배지와 같다) */
+	static final Color[] OWNER = Theme.PLAYER_OUTLINE;
 
 	private transient SharedState state;
 
@@ -65,19 +69,26 @@ class SharedBoardView extends JPanel {
 			}
 	}
 
-	/** p 의 떨어지는 블록. 칸을 칠하고 그 사람 색으로 테두리를 두른다. */
+	/** p 의 떨어지는 블록. 칸을 칠하고, 블록 바깥 둘레에만 흰 테와 그 사람 색 테두리를 둥글게 두른다. */
 	private void drawPiece(Graphics2D g, int p) {
 		Tetrominoes type = state.pieceType(p);
 		if (type == Tetrominoes.NoShape)
 			return;
-		g.setColor(OWNER[p]);
-		g.setStroke(new BasicStroke(Math.max(2f, cellW() / 8f)));
+		Area outline = new Area();
 		for (int i = 0; i < SharedGame.PIECE_CELLS; i++) {
 			int x = state.pieceX(p, i);
 			int y = state.pieceY(p, i);
 			drawCell(g, x, y, type);
-			g.drawRect(x * cellW() + 1, screenY(y) + 1, cellW() - 3, cellH() - 3);
+			outline.add(new Area(new Rectangle2D.Double(x * cellW(), screenY(y), cellW(), cellH())));
 		}
+		float w = Math.max(2f, cellW() / 9f);
+		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		g.setColor(Color.WHITE);
+		g.setStroke(new BasicStroke(w * 2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		g.draw(outline);
+		g.setColor(OWNER[p]);
+		g.setStroke(new BasicStroke(w, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		g.draw(outline);
 	}
 
 	/** 모양 순서(Z, S, I, T, O, L, J)가 스킨 색 번호와 같다. 쓰레기 줄은 회색. */

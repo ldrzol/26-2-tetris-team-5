@@ -4,6 +4,7 @@ import kr.ac.jbnu.se.tetris.game.Sfx;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Image;
 import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
 
@@ -16,27 +17,25 @@ import java.awt.event.KeyEvent;
  */
 class GameOverOverlay extends DesignPanel {
 
-	// 혼자 하는 판 (Figma "리팩 - 게임 오버")
-	private static final Rectangle CARD = new Rectangle(628, 328, 746, 765);
-	private static final int TITLE_TOP = 406, SCORE_TOP = 543, STAT_TOP = 656, STAT_STEP = 55;
-	private static final int BUTTON_TOP = 930;
+	// 혼자 하는 판: 메뉴판 카드 하나 + 제목 CLEAR / LOSE 그림. 제목 아래 안쪽 칸은 대략 y 300~1070
+	private static final int CARD_TOP = 120, CARD_H = 1000;
+	private static final int SCORE_TOP = 400, STAT_TOP = 540, STAT_STEP = 64;
+	private static final int BUTTON_TOP = 905, BUTTON_W = 262, BUTTON_H = 122;
+	private static final int[] BUTTON_X = { DESIGN_W / 2 - BUTTON_W - 12, DESIGN_W / 2 + 12 };
 
-	// 대전 (Figma "리팩 - 승패 화면(한 화면)")
-	private static final Rectangle WIDE = new Rectangle(259, 223, 1483, 975);
-	private static final int WIDE_TITLE_TOP = 308, WIDE_BUTTON_TOP = 998;
-	private static final Rectangle[] SIDES = {
-			new Rectangle(493, 468, 469, 461), new Rectangle(1038, 468, 469, 461) };
+	// 대전: 메뉴판 카드 두 장 + 제목 WIN / LOSE / DRAW 그림
+	private static final int SIDE_TOP = 150, SIDE_H = 740, SIDE_GAP = 60;
 	private static final Color[] BADGE = Theme.PLAYER_BADGE;
-	private static final Color LOSE_FILL = Theme.LOSE_FILL;
 	/** 두 카드 아래 한 줄 (정산 결과) */
-	private static final int NOTE_TOP = 946;
-	private static final float NOTE_SIZE = 30f;
-
-	private static final int BUTTON_W = 281, BUTTON_H = 131;
-	private static final int[] BUTTON_X = { 689, 1030 };
+	private static final int NOTE_TOP = 915;
+	private static final float NOTE_SIZE = 32f;
+	private static final int WIDE_BUTTON_TOP = 975, WIDE_BUTTON_W = 281, WIDE_BUTTON_H = 131;
+	private static final int[] WIDE_BUTTON_X = { 689, 1030 };
 	/** 버튼이 '메인으로' 하나뿐일 때 (네트워크 대전·땅따먹기) 가운데 자리 */
 	private static final int SINGLE_BUTTON_X = 860;
-	private static final float TITLE_SIZE = 75f, BIG_SIZE = 64f, TEXT_SIZE = 36f;
+	private static final float BIG_SIZE = 72f, TEXT_SIZE = 40f, BUTTON_TEXT_SIZE = 44f;
+	/** 크림색 카드 위 글자 색 */
+	private static final Color INK = Theme.DARK_BROWN, COIN_INK = Theme.RED;
 
 	private final String title, scoreText, coinText;
 	private final String[] stats;
@@ -126,8 +125,17 @@ class GameOverOverlay extends DesignPanel {
 	}
 
 	private Rectangle button(int index) {
-		int x = buttons.length == 1 ? SINGLE_BUTTON_X : BUTTON_X[index];
-		return new Rectangle(x, versus() ? WIDE_BUTTON_TOP : BUTTON_TOP, BUTTON_W, BUTTON_H);
+		if (!versus())
+			return new Rectangle(BUTTON_X[index], BUTTON_TOP, BUTTON_W, BUTTON_H);
+		int x = buttons.length == 1 ? SINGLE_BUTTON_X : WIDE_BUTTON_X[index];
+		return new Rectangle(x, WIDE_BUTTON_TOP, WIDE_BUTTON_W, WIDE_BUTTON_H);
+	}
+
+	/** 결과에 맞는 제목 그림 (WIN / LOSE / DRAW). */
+	private static Image sideTitle(String result) {
+		if ("LOSE".equals(result))
+			return DesignParts.TITLE_LOSE;
+		return "DRAW".equals(result) ? DesignParts.TITLE_DRAW : DesignParts.TITLE_WIN;
 	}
 
 	@Override
@@ -139,43 +147,41 @@ class GameOverOverlay extends DesignPanel {
 			paintSingle(g);
 
 		for (int i = 0; i < buttons.length; i++)
-			parts.smallOval(g, button(i), buttons[i], TEXT_SIZE, i == selected);
+			parts.smallOval(g, button(i), buttons[i], BUTTON_TEXT_SIZE, i == selected);
 	}
 
+	/** 혼자 하는 판: 깼으면 CLEAR, 아니면 LOSE 제목. 점수·기록은 제목 아래 안쪽 칸에. */
 	private void paintSingle(Graphics2D g) {
-		parts.darkCard(g, CARD);
-		pen.textCentered(g, title, TITLE_TOP, TITLE_SIZE, Color.WHITE);
-		pen.textCentered(g, scoreText, SCORE_TOP, BIG_SIZE, Color.WHITE);
+		Image head = title.startsWith("CLEAR") ? DesignParts.TITLE_CLEAR : DesignParts.TITLE_LOSE;
+		parts.menuCard(g, head, DESIGN_W / 2.0, CARD_TOP, CARD_H);
+		pen.textCentered(g, scoreText, SCORE_TOP, BIG_SIZE, INK);
 		int top = STAT_TOP;
 		for (String s : stats) {
-			pen.textCentered(g, s, top, TEXT_SIZE, Color.WHITE);
+			pen.textCentered(g, s, top, TEXT_SIZE, INK);
 			top += STAT_STEP;
 		}
 		if (coinText != null)
-			pen.textCentered(g, coinText, top, TEXT_SIZE, Theme.YELLOW);
+			pen.textCentered(g, coinText, top, TEXT_SIZE, COIN_INK);
 	}
 
+	/** 대전: 양쪽에 WIN / LOSE / DRAW 메뉴판 카드. 안쪽 칸에 이름표, 점수, 줄·아이템 수. */
 	private void paintVersus(Graphics2D g) {
-		parts.darkCard(g, WIDE);
-		pen.textCentered(g, title, WIDE_TITLE_TOP, TITLE_SIZE, Color.WHITE);
-
-		for (int i = 0; i < SIDES.length; i++) {
-			Rectangle r = SIDES[i];
-			double cx = r.x + r.width / 2.0;
-			Color fill = "LOSE".equals(results[i]) ? LOSE_FILL : Theme.CREAM;
-			pen.box(g, r, 15, fill, Theme.BROWN, 10, 19, Theme.SHADOW);
+		for (int i = 0; i < 2; i++) {
+			int w = DesignParts.menuCardWidth(SIDE_H);
+			double cx = DESIGN_W / 2.0 + (i == 0 ? -1 : 1) * (w + SIDE_GAP) / 2.0;
+			Rectangle in = parts.menuCard(g, sideTitle(results[i]), cx, SIDE_TOP, SIDE_H);
 
 			int badgeW = Math.max(112, pen.textWidth(g, names[i], 40) + 50);
-			Rectangle badge = new Rectangle((int) Math.round(cx - badgeW / 2.0), r.y + 31, badgeW, 69);
+			Rectangle badge = new Rectangle((int) Math.round(cx - badgeW / 2.0), in.y + 40, badgeW, 69);
 			pen.box(g, badge, 34, BADGE[i], null, 0, 0, null);
 			pen.textInBox(g, names[i], badge, 40, Color.BLACK);
 
-			pen.textAt(g, results[i], cx, r.y + 118, BIG_SIZE, Color.BLACK);
-			pen.textAt(g, sideScores[i], cx, r.y + 212, BIG_SIZE, Color.BLACK);
+			int top = in.y + 150;
+			pen.textAt(g, sideScores[i], cx, top, BIG_SIZE, INK);
 			if (sideLines != null)
-				pen.textAt(g, sideLines[i], cx, r.y + 307, TEXT_SIZE, Color.BLACK);
+				pen.textAt(g, sideLines[i], cx, top + 125, TEXT_SIZE, INK);
 			if (sideItems != null)
-				pen.textAt(g, sideItems[i], cx, r.y + 351, TEXT_SIZE, Color.BLACK);
+				pen.textAt(g, sideItems[i], cx, top + 185, TEXT_SIZE, INK);
 		}
 		if (coinText != null)
 			pen.textCentered(g, coinText, NOTE_TOP, NOTE_SIZE, Theme.YELLOW);

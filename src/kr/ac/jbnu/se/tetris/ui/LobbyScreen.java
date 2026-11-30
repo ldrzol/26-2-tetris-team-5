@@ -27,6 +27,19 @@ class LobbyScreen extends MenuScreen implements LobbyService.Listener {
 		super("네트워크 대전", new String[] { "방 생성하기", "방 참가하기" }, null,
 				() -> frame.showScreen(MainFrame.MULTI), true);
 		this.frame = frame;
+		// 방을 열고 기다리는 중이면 뒤로(숟가락·Esc)는 화면을 떠나지 않고 방 만들기를 취소한다.
+		// (나중에 등록한 클릭 영역·같은 이름의 키가 앞의 것을 덮는다)
+		onBack(this::back);
+		Ui.bind(this, java.awt.event.KeyEvent.VK_ESCAPE, "menuBack", this::back);
+	}
+
+	private void back() {
+		if (!isEnabled())
+			return;          // 덮개가 떠 있다
+		if (busy)
+			service.cancelByUser();   // 끝나면 onFailed("…취소했습니다") 로 busy 가 풀린다
+		else
+			frame.showScreen(MainFrame.MULTI);
 	}
 
 	@Override

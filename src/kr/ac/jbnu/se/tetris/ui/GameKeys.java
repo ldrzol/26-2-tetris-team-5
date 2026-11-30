@@ -179,6 +179,8 @@ final class GameKeys {
 					"1P  아이템 " + itemHint(LEFT_HAND),
 					"2P  " + describe(1),
 					"2P  아이템 " + itemHint(RIGHT_HAND) };
+		if (MainFrame.SHARED.equals(kind))      // 땅따먹기는 키가 따로 정해져 있다 (SharedScreen)
+			return new String[] { "이동 ← → · 회전 ↑ Z · 내리기 ↓ · 떨구기 Space · 홀드 C" };
 		String keys = describe(0) + "  (" + AUX_TEXT + " · 방향키)";
 		if (MainFrame.LOBBY.equals(kind))      // 네트워크 대전만 아이템을 쓴다
 			return new String[] { keys, "아이템 " + itemHint(LEFT_HAND) };
