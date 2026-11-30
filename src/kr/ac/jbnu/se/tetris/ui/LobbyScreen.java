@@ -14,7 +14,7 @@ import kr.ac.jbnu.se.tetris.network.GameMode;
  *
  * 연결, 신호, 참가비 정산은 LobbyService 가 하고, 이 클래스는 화면만 맡는다.
  */
-class LobbyFrame extends MenuScreen implements LobbyService.Listener {
+class LobbyScreen extends MenuScreen implements LobbyService.Listener {
 
 
 	private final MainFrame frame;
@@ -23,7 +23,7 @@ class LobbyFrame extends MenuScreen implements LobbyService.Listener {
 	private String status = null;
 	private boolean busy = false;
 
-	LobbyFrame(MainFrame frame) {
+	LobbyScreen(MainFrame frame) {
 		super("네트워크 대전", new String[] { "방 생성하기", "방 참가하기" }, null,
 				() -> frame.showScreen(MainFrame.MULTI), true);
 		this.frame = frame;

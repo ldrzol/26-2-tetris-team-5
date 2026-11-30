@@ -26,18 +26,28 @@ class PauseOverlay extends DesignPanel {
 	private static final float ITEM_SIZE = 48f;
 	private static final int ARROW_RIGHT = 903, ARROW_SIZE = 50;
 
-	private static final String[] ITEMS = { "계속하기", "다시하기", "나가기", "설정으로" };
+	private static final String[] ALL_ITEMS = { "계속하기", "다시하기", "나가기", "설정으로" };
+	/** 네트워크 대전은 다시하기가 없다 */
+	private static final String[] NO_RETRY_ITEMS = { "계속하기", "나가기", "설정으로" };
 
 	/** 카드 아래 조작키 안내 (디자인에 없지만 있던 기능이라 남긴다) */
 	private static final int KEYS_TOP = 1200, KEYS_STEP = 38, KEYS_PAD = 12;
 	private static final float KEYS_SIZE = 24f;
 
-	private final Runnable[] actions;
+	private final String[] items;
+	private final transient Runnable[] actions;
 	private final String[] keyLines;
 	private int selected = 0;
 
+	/** onRetry 가 null 이면 '다시하기' 줄을 빼고 세 줄만 둔다. */
 	PauseOverlay(Runnable onResume, Runnable onRetry, Runnable onExit, Runnable onSettings, String[] keyLines) {
-		this.actions = new Runnable[] { onResume, onRetry, onExit, onSettings };
+		if (onRetry == null) {
+			this.items = NO_RETRY_ITEMS;
+			this.actions = new Runnable[] { onResume, onExit, onSettings };
+		} else {
+			this.items = ALL_ITEMS;
+			this.actions = new Runnable[] { onResume, onRetry, onExit, onSettings };
+		}
 		this.keyLines = keyLines;
 		setOpaque(false);   // 뒤 게임 화면이 비쳐야 한다
 
@@ -45,12 +55,12 @@ class PauseOverlay extends DesignPanel {
 		Ui.bind(this, KeyEvent.VK_DOWN, "pauseDown", () -> move(+1));
 		Ui.bind(this, KeyEvent.VK_ENTER, "pauseEnter", () -> actions[selected].run());
 
-		for (int i = 0; i < ITEMS.length; i++)
+		for (int i = 0; i < items.length; i++)
 			onClick(row(i), actions[i]);
 	}
 
 	private void move(int d) {
-		selected = (selected + d + ITEMS.length) % ITEMS.length;
+		selected = (selected + d + items.length) % items.length;
 		Sfx.play(Sfx.Sound.MOVE);
 		repaint();
 	}
@@ -62,20 +72,20 @@ class PauseOverlay extends DesignPanel {
 
 	@Override
 	void paintDesign(Graphics2D g) {
-		scrim(g);
-		darkCard(g, CARD);
-		textCentered(g, "일시 정지", TITLE_TOP, TITLE_SIZE, Color.WHITE);
+		pen.drawScrim(g);
+		parts.darkCard(g, CARD);
+		pen.textCentered(g, "일시 정지", TITLE_TOP, TITLE_SIZE, Color.WHITE);
 
-		for (int i = 0; i < ITEMS.length; i++)
-			text(g, ITEMS[i], ITEM_X, ITEM_TOP + i * ITEM_STEP, ITEM_SIZE, Color.WHITE);
-		arrow(g, ARROW_RIGHT, ITEM_TOP + selected * ITEM_STEP + 32, ARROW_SIZE);
+		for (int i = 0; i < items.length; i++)
+			pen.text(g, items[i], ITEM_X, ITEM_TOP + i * ITEM_STEP, ITEM_SIZE, Color.WHITE);
+		parts.arrow(g, ARROW_RIGHT, ITEM_TOP + selected * ITEM_STEP + 32, ARROW_SIZE);
 
 		// 뒤 화면과 섞이지 않게 어두운 띠를 깔고 조작키를 적는다
-		g.setColor(new Color(58, 57, 52, 220));
-		Rectangle band = screen(new Rectangle(0, KEYS_TOP - KEYS_PAD, DESIGN_W,
+		g.setColor(Theme.DARK_CARD_GLASS);
+		Rectangle band = pen.screen(new Rectangle(0, KEYS_TOP - KEYS_PAD, DESIGN_W,
 				keyLines.length * KEYS_STEP + KEYS_PAD * 2));
 		g.fillRect(0, band.y, getWidth(), band.height);
 		for (int i = 0; i < keyLines.length; i++)
-			textCentered(g, keyLines[i], KEYS_TOP + i * KEYS_STEP, KEYS_SIZE, Color.WHITE);
+			pen.textCentered(g, keyLines[i], KEYS_TOP + i * KEYS_STEP, KEYS_SIZE, Color.WHITE);
 	}
 }

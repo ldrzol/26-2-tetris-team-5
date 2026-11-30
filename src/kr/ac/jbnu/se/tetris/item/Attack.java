@@ -4,7 +4,7 @@ package kr.ac.jbnu.se.tetris.item;
  * 2인 대전에서 쓰는 아이템.
  *
  * 대부분은 상대 보드에 기믹을 하나 걸고, self 가 true 인 것은 내 보드에 건다.
- * 어떤 기믹이 걸리는지는 Gimmick.effectFor() 에 적혀 있다.
+ * 어떤 기믹이 걸리는지는 GimmickType 에 적혀 있다.
  */
 public enum Attack {
 

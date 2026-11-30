@@ -9,7 +9,7 @@ import javax.swing.SwingUtilities;
 import kr.ac.jbnu.se.tetris.save.Wallet;
 
 /**
- * 2인 대전 로비의 연결, 신호 주고받기, 참가비 정산. 화면(LobbyFrame)은 결과만 받아서 보여 준다.
+ * 2인 대전 로비의 연결, 신호 주고받기, 참가비 정산. 화면(LobbyScreen)은 결과만 받아서 보여 준다.
  *
  * 받은 신호는 화면 스레드에서 처리한다. host,gameMode, fee 를 한 스레드에서만 바꾸기 위해서다.
  */

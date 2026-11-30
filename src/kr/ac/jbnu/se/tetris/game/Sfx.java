@@ -31,6 +31,9 @@ public final class Sfx {
 		ITEM(880, 1320, 90, false),
 		COIN(990, 1320, 140, false),
 		GAME_OVER(440, 110, 600, false),
+		TETRIS(520, 1760, 320, false),     // 4줄 한 번에
+		FEVER(660, 1980, 420, false),
+		WIN(660, 1320, 520, false),
 		GARBAGE(200, 90, 160, true);
 
 		final int from, to, ms;
@@ -51,13 +54,13 @@ public final class Sfx {
 
 	/** 소리 하나를 낸다. 볼륨이 0이거나 장치가 없으면 아무 일도 안 한다. */
 	public static void play(Sound sound) {
-		if (broken || Settings.sfx <= 0)
+		if (broken || Settings.sfx() <= 0)
 			return;
 		try {
 			Clip clip = CLIPS.computeIfAbsent(sound, Sfx::load);
 			if (clip == null)
 				return;
-			volume(clip, Settings.sfx);
+			volume(clip, Settings.sfx());
 			clip.stop();
 			clip.setFramePosition(0);
 			clip.start();
