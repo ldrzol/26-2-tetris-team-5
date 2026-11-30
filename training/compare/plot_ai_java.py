@@ -13,6 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CSV_PATH = os.path.join(HERE, "비교_20판_Java.csv")
 TRAIN_DIR = os.path.join(HERE, "..", "tensorboard_best")
 CAP = 3000
+BLOCKS = "놓은 블록"
 OLD, NEW = "기존 AI (휴리스틱)", "신경망 AI"
 
 plt.rcParams["font.family"] = "Malgun Gothic"
@@ -54,9 +55,9 @@ assert [r["seed"] for r in old] == [r["seed"] for r in new], "시드 순서가 �
 fig, ax = new_axes((10.5, 5.4))
 xs = range(1, len(old) + 1)
 for x, a, b in zip(xs, old, new):
-    ax.plot([x + 0.16, x - 0.16], [int(a["놓은 블록"]), int(b["놓은 블록"])], color=NEUTRAL, linewidth=2, zorder=1)
-ax.scatter([x - 0.16 for x in xs], [int(r["놓은 블록"]) for r in new], s=80, color=BLUE, edgecolors=SURFACE, linewidths=2, zorder=2, label=NEW)
-ax.scatter([x + 0.16 for x in xs], [int(r["놓은 블록"]) for r in old], s=60, color=ORANGE, marker="D", edgecolors=SURFACE, linewidths=1.2, zorder=3, label=OLD)
+    ax.plot([x + 0.16, x - 0.16], [int(a[BLOCKS]), int(b[BLOCKS])], color=NEUTRAL, linewidth=2, zorder=1)
+ax.scatter([x - 0.16 for x in xs], [int(r[BLOCKS]) for r in new], s=80, color=BLUE, edgecolors=SURFACE, linewidths=2, zorder=2, label=NEW)
+ax.scatter([x + 0.16 for x in xs], [int(r[BLOCKS]) for r in old], s=60, color=ORANGE, marker="D", edgecolors=SURFACE, linewidths=1.2, zorder=3, label=OLD)
 done = {n: sum(r["끝까지 버팀"] == "O" for r in games[n]) for n in (OLD, NEW)}
 ax.set_title(f"같은 블록 순서 20판: 신경망 AI는 {done[NEW]}판, 기존 AI는 {done[OLD]}판을 끝까지 버팀",
              color=INK, fontsize=14, loc="left", pad=34)
@@ -69,8 +70,8 @@ ax.set_ylabel("버틴 블록 수 (최대 3,000)", color=INK2)
 save(fig, "그래프1_20판비교.png")
 
 # 2) 승률: 더 오래 버틴 쪽이 승리, 둘 다 3,000블록까지 버티면 무승부 -------------
-win = sum(int(b["놓은 블록"]) > int(a["놓은 블록"]) for a, b in zip(old, new))
-lose = sum(int(b["놓은 블록"]) < int(a["놓은 블록"]) for a, b in zip(old, new))
+win = sum(int(b[BLOCKS]) > int(a[BLOCKS]) for a, b in zip(old, new))
+lose = sum(int(b[BLOCKS]) < int(a[BLOCKS]) for a, b in zip(old, new))
 draw = len(old) - win - lose
 fig, ax = new_axes((10.5, 3.0), grid="x")
 left = 0
@@ -91,8 +92,8 @@ save(fig, "그래프2_승률.png")
 # 3) 한 수 계산 시간 (Java) -------------------------------------------------------
 fig, ax = new_axes((10.5, 3.2), grid="x")
 # 판마다 블록 수가 다르므로, 모든 수를 합쳐서 평균을 낸다 (AiCompare 가 출력한 값과 같은 방식)
-avg = {n: sum(float(r["한 수 평균 ms(Java)"]) * int(r["놓은 블록"]) for r in games[n])
-       / sum(int(r["놓은 블록"]) for r in games[n]) for n in (OLD, NEW)}
+avg = {n: sum(float(r["한 수 평균 ms(Java)"]) * int(r[BLOCKS]) for r in games[n])
+       / sum(int(r[BLOCKS]) for r in games[n]) for n in (OLD, NEW)}
 for y, name in [(1, OLD), (0, NEW)]:
     ax.barh([y], [avg[name]], height=0.45, color=COLOR[name])
     slow = max(float(r["한 수 최대 ms(Java)"]) for r in games[name])
