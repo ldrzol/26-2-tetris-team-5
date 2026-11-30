@@ -56,7 +56,7 @@ final class GameKeys {
 	}
 
 	/**
-	 * 혼자 조종하는 판. player 는 Settings.keys 의 열 번호. (0 = 1p)
+	 * 혼자 조종하는 판. player 는 Settings.key 의 열 번호. (0 = 1p)
 	 * 왼손 보조 키를 먼저 걸고 설정 키를 건다. 사용자가 같은 키를 고르면 사용자 설정이 이긴다.
 	 */
 	static void bind(JComponent c, int player, Board board) {
@@ -84,12 +84,12 @@ final class GameKeys {
 	private static void bindActions(JComponent c, int player, Board board) {
 		Runnable[] actions = actions(board);
 		for (int i = 0; i < actions.length; i++)
-			bindKey(c, player, Settings.keys[i][player], String.valueOf(i), actions[i]);
+			bindKey(c, player, Settings.key(i, player), String.valueOf(i), actions[i]);
 	}
 
-	/** Settings.ACTIONS 줄 순서대로 보드 동작. */
+	/** Settings.actionName 줄 순서대로 보드 동작. */
 	private static Runnable[] actions(Board board) {
-		Runnable[] actions = new Runnable[Settings.ACTIONS.length];
+		Runnable[] actions = new Runnable[Settings.ACTION_COUNT];
 		actions[Settings.LEFT] = board::moveLeft;
 		actions[Settings.RIGHT] = board::moveRight;
 		actions[Settings.ROTATE_CW] = board::rotateRight;
@@ -187,12 +187,11 @@ final class GameKeys {
 	}
 
 	private static String describe(int player) {
-		int[][] k = Settings.keys;
-		return "이동 " + keyName(k[Settings.LEFT][player]) + " " + keyName(k[Settings.RIGHT][player])
-				+ " · 회전 " + keyName(k[Settings.ROTATE_CW][player]) + " " + keyName(k[Settings.ROTATE_CCW][player])
-				+ " · 내리기 " + keyName(k[Settings.SOFT_DROP][player])
-				+ " · 떨구기 " + keyName(k[Settings.HARD_DROP][player])
-				+ " · 홀드 " + keyName(k[Settings.HOLD][player]);
+		return "이동 " + keyName(Settings.key(Settings.LEFT, player)) + " " + keyName(Settings.key(Settings.RIGHT, player))
+				+ " · 회전 " + keyName(Settings.key(Settings.ROTATE_CW, player)) + " " + keyName(Settings.key(Settings.ROTATE_CCW, player))
+				+ " · 내리기 " + keyName(Settings.key(Settings.SOFT_DROP, player))
+				+ " · 떨구기 " + keyName(Settings.key(Settings.HARD_DROP, player))
+				+ " · 홀드 " + keyName(Settings.key(Settings.HOLD, player));
 	}
 
 	/**
@@ -206,15 +205,13 @@ final class GameKeys {
 		Board board = new Board(new JLabel());
 		InputMap im = panel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
 
-		Settings.keys = Settings.copy(Settings.DEFAULT_KEYS);
+		Settings.resetKeys();
 		bind(panel, 0, board);
 		assert im.get(KeyStroke.getKeyStroke(KeyEvent.VK_A, 0)) != null : "기본 왼쪽 이동 키가 안 걸렸다";
 		assert im.get(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0)) != null : "혼자 할 때 보조 키가 안 걸렸다";
 		assert im.get(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0)) != null : "혼자 할 때 방향키가 안 걸렸다";
 
-		int[][] mine = Settings.copy(Settings.DEFAULT_KEYS);
-		mine[Settings.LEFT][0] = KeyEvent.VK_U;          // 왼쪽 이동을 U 로 바꾼다
-		Settings.keys = mine;
+		Settings.setKey(Settings.LEFT, 0, KeyEvent.VK_U);          // 왼쪽 이동을 U 로 바꾼다
 		bind(panel, 0, board);
 
 		assert im.get(KeyStroke.getKeyStroke(KeyEvent.VK_U, 0)) != null : "바꾼 키가 안 걸렸다";
@@ -228,7 +225,7 @@ final class GameKeys {
 				: "바꾼 키를 눌러도 블록이 안 움직인다: " + before + " -> " + board.getGame().getCurX();
 
 		// 한 화면 2인: 1p 키(WASD), 2p 키(방향키), 1p 보조 키(X)가 모두 걸려야 한다
-		Settings.keys = Settings.copy(Settings.DEFAULT_KEYS);
+		Settings.resetKeys();
 		Board second = new Board(new JLabel());
 		bindPair(panel, board, second);
 		assert String.valueOf(im.get(KeyStroke.getKeyStroke(KeyEvent.VK_A, 0))).startsWith(prefix(0))
@@ -239,7 +236,7 @@ final class GameKeys {
 				: "보조 키(X)가 1p 에게 안 걸렸다";
 
 		// 기본 조작키가 일시정지·아이템 키와 겹치면 안 된다
-		for (int[] row : Settings.DEFAULT_KEYS)
+		for (int[] row : Settings.defaultKeys())
 			for (int key : row)
 				assert reservedUse(key) == null : keyName(key) + " 가 " + reservedUse(key) + " 키와 겹친다";
 		assert keyName(KeyEvent.VK_SEMICOLON).equals(";") : "기호 키 이름이 이상하다";

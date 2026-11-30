@@ -5,14 +5,14 @@ import kr.ac.jbnu.se.tetris.game.GameBoard;
 import kr.ac.jbnu.se.tetris.game.Sfx;
 import kr.ac.jbnu.se.tetris.game.Tetrominoes;
 import kr.ac.jbnu.se.tetris.item.Attack;
+import kr.ac.jbnu.se.tetris.rule.ItemHand;
+import kr.ac.jbnu.se.tetris.rule.VersusOutcome;
 import kr.ac.jbnu.se.tetris.save.Wallet;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Random;
 
 import javax.swing.JLabel;
@@ -36,14 +36,6 @@ import kr.ac.jbnu.se.tetris.network.PeerConnection;
  * 상점에서 산 가방(Wallet)에서 올라온다. 자리를 고른 뒤 사용 키를 누르면 가방에서 빠진다.
  */
 class VersusPanel extends DesignPanel {
-
-	private static final int TIME_LIMIT = 300;   // 5분
-
-	/** 손에 들 수 있는 아이템 수. 키 1~3 과 같아야 한다. */
-	private static final int HAND_SIZE = 3;
-
-	/** 이만큼 점수를 올릴 때마다 아이템을 하나 받는다. */
-	private static final int ITEM_SCORE = 500;
 
 	/** 상대에게 내 화면을 보내는 간격(ms). */
 	private static final int SNAPSHOT_MS = 100;
@@ -97,17 +89,8 @@ class VersusPanel extends DesignPanel {
 	private final PeerConnection connection;
 	private final int fee;
 
-	/** 손패. [0] = 왼쪽(나), [1] = 오른쪽(상대). 플레이어마다 따로 든다. */
-	private final Attack[][] hands = new Attack[2][HAND_SIZE];
-
-	/** 지금 고른 손패 자리. 사용 키를 누르면 이 자리를 쓴다. */
-	private final int[] picked = new int[2];
-
-	/** 다음 아이템을 받을 점수. 플레이어마다 따로 센다. */
-	private final int[] nextItemScore = { ITEM_SCORE, ITEM_SCORE };
-
-	/** 이번 판에 쓸 아이템 더미. 가방에서 옮겨 와 손패에 나눠 준다. */
-	private final List<Attack> stock = new ArrayList<>();
+	/** 손패와 아이템 더미. [0] = 왼쪽(나), [1] = 오른쪽(상대). 규칙은 ItemHand 가 맡는다. */
+	private final ItemHand items = new ItemHand(2);
 
 	private final Random random = new Random();
 
@@ -128,7 +111,7 @@ class VersusPanel extends DesignPanel {
 	private boolean finished = false;
 
 	private String timeText = "05:00";
-	private int remain = TIME_LIMIT;
+	private int remain = VersusOutcome.TIME_LIMIT;
 
 	private final Timer clock = new Timer(1000, e -> tick());
 
@@ -205,7 +188,7 @@ class VersusPanel extends DesignPanel {
 		GameBoard game = playerBoard.getGame();
 		game.writeVisible(cells, colors);
 		connection.send(new BoardStateMessage(cells, colors,
-				game.getLinesRemoved(), game.getScore(), game.isGameOver(), hands[0].clone(),
+				game.getLinesRemoved(), game.getScore(), game.isGameOver(), items.snapshot(0),
 				game.getCombo()));
 	}
 
@@ -219,7 +202,7 @@ class VersusPanel extends DesignPanel {
 	private void receiveState(BoardStateMessage state) {
 		rivalBoard.getGame().applyRemoteState(state.cells, state.colors);
 		if (state.hand != null)
-			hands[1] = state.hand;          // 상대 가방을 오른쪽에 그대로 보여 준다
+			items.showRemote(1, state.hand);          // 상대 가방을 오른쪽에 그대로 보여 준다
 		rivalCombo = state.combo;
 		rivalScore = state.score;
 		rivalLines = state.linesRemoved;
@@ -260,12 +243,12 @@ class VersusPanel extends DesignPanel {
 
 	/** 손패를 고르는 키·사용 키를 연결한다. 칸을 눌러도 골라진다. */
 	private void bindItemKeys(int player) {
-		for (int i = 0; i < HAND_SIZE; i++) {
+		for (int i = 0; i < ItemHand.HAND_SIZE; i++) {
 			final int slot = i;
 			Ui.bind(this, GameKeys.ITEM_SELECT[hand(player)][i], "pick" + player + slot, () -> select(player, slot));
 			onClick(itemSlot(player, slot), () -> select(player, slot));
 		}
-		Ui.bind(this, GameKeys.ITEM_USE[hand(player)], "use" + player, () -> useItem(player, picked[player]));
+		Ui.bind(this, GameKeys.ITEM_USE[hand(player)], "use" + player, () -> useItem(player, items.pickedSlot(player)));
 	}
 
 	/** 한 화면 2인의 2P 는 방향키 쪽 손이라 오른손 아이템 키를, 나머지는 왼손 키(1 2 3 · F)를 쓴다. */
@@ -289,53 +272,37 @@ class VersusPanel extends DesignPanel {
 	}
 
 	private void select(int player, int slot) {
-		picked[player] = slot;
+		items.select(player, slot);
 		repaint();
 	}
 
 	/** 가방에 있는 것을 이번 판에 쓸 더미로 옮긴다. 실제로 쓸 때 가방에서 뺀다. */
 	private void loadStock() {
-		for (Attack item : Attack.values())
-			for (int n = Wallet.count(item); n > 0; n--)
-				stock.add(item);
+		items.loadStock(Wallet::count);
 	}
 
-	/**
-	 * 더미에 남은 것을 손패 빈 자리에 번갈아 나눠 준다.
-	 *
-	 * 한 개는 한 사람에게만 간다. 그래서 1P 가 쓴다고 2P 손패가 비지 않는다.
-	 */
+	/** 더미에 남은 것을 손패 빈 자리에 나눠 준다. (한 개는 한 사람에게만) */
 	private void dealFromStock() {
-		deal(hands, stock, local ? 2 : 1);
+		items.deal(local ? 2 : 1);
 		repaint();
-	}
-
-	/** 나눠 주기만 하는 부분. 자가 점검에서도 쓴다. */
-	private static void deal(Attack[][] hands, List<Attack> stock, int players) {
-		for (int slot = 0; slot < HAND_SIZE; slot++)
-			for (int p = 0; p < players; p++)
-				if (hands[p][slot] == null && !stock.isEmpty())
-					hands[p][slot] = stock.remove(0);
 	}
 
 	/** 판을 멈추고 들고 시작할 아이템을 고르게 한다. 한 화면 2인은 1P, 2P 차례로 고른다. */
 	private void openingPick() {
-		if (stock.isEmpty())
+		if (!items.hasStock())
 			return;                     // 가방이 비어 있으면 고를 것도 나눠 줄 것도 없다
 		pauseBoards();
 		pickFor(0);
 	}
 
 	private void pickFor(int player) {
-		Attack[] choices = stockChoices();
+		Attack[] choices = items.stockChoices(PickOverlay.MAX);
 		if (choices.length == 0) {      // 앞 사람이 마지막 하나를 가져갔다
 			afterPick(player);
 			return;
 		}
 		frame.showPickItem((player + 1) + "P - 들고 시작할 아이템을 고르세요", choices, item -> {
-			stock.remove(item);         // 고른 한 개는 이 사람 것이다
-			hands[player][0] = item;
-			picked[player] = 0;
+			items.pickStarting(player, item);   // 고른 한 개는 이 사람 것이다
 			afterPick(player);
 		});
 	}
@@ -349,39 +316,21 @@ class VersusPanel extends DesignPanel {
 		resume();
 	}
 
-	/**
-	 * 더미에 남아 있는 아이템 종류.
-	 *
-	 * ponytail: 덮개에 들어가는 앞의 PickOverlay.MAX 종까지만 보여 준다.
-	 * 더 많이 가진 사람이 뒤쪽 아이템도 고르고 싶어지면 쪽 넘기기를 붙인다.
-	 */
-	private Attack[] stockChoices() {
-		List<Attack> kinds = new ArrayList<>();
-		for (Attack item : stock)
-			if (!kinds.contains(item) && kinds.size() < PickOverlay.MAX)
-				kinds.add(item);
-		return kinds.toArray(new Attack[0]);
-	}
-
 	/** 점수 보상으로 받는 아이템. 가방에 넣고 손패의 빈 자리에도 올려 둔다. */
 	private void addItem(int player) {
 		Attack item = Wallet.add(Attack.random(random));
-		for (int i = 0; i < HAND_SIZE; i++)
-			if (hands[player][i] == null) {
-				hands[player][i] = item;
-				notice(player, "+ " + item.label, i);
-				return;
-			}
-		notice(player, "가방으로: " + item.label, -1);   // 손패가 차서 가방에만 들어갔다
+		int slot = items.place(player, item);
+		if (slot >= 0)
+			notice(player, "+ " + item.label, slot);
+		else
+			notice(player, "가방으로: " + item.label, -1);   // 손패가 차서 가방에만 들어갔다
 	}
 
 	/** 고른 자리의 아이템을 쓴다. 가방에 없으면 자리만 비운다. */
 	private void useItem(int player, int slot) {
-		Attack attack = hands[player][slot];
-		if (finished || attack == null)
+		if (finished || items.get(player, slot) == null)
 			return;
-
-		hands[player][slot] = null;
+		Attack attack = items.take(player, slot);
 		// 손패의 한 개는 한 사람 것이라 가방에 반드시 남아 있다. 그래도 없으면 그냥 넘어간다.
 		if (!Wallet.use(attack)) {
 			repaint();
@@ -521,12 +470,10 @@ class VersusPanel extends DesignPanel {
 			finish();
 	}
 
-	/** 점수가 ITEM_SCORE 만큼 오를 때마다 아이템을 하나 준다. */
+	/** 점수가 ItemHand.ITEM_SCORE 만큼 오를 때마다 아이템을 하나 준다. */
 	private void award(int player) {
-		if (board(player).score() < nextItemScore[player])
-			return;
-		nextItemScore[player] += ITEM_SCORE;
-		addItem(player);
+		if (items.rewardDue(player, board(player).score()))
+			addItem(player);
 	}
 
 	private boolean rivalLost() {
@@ -546,49 +493,31 @@ class VersusPanel extends DesignPanel {
 		if (connection == null)
 			rivalBoard.setPaused(true);
 
-		String title = resultTitle();
-		int coins = connection != null ? settle(title) : 0;
+		VersusOutcome outcome = outcome();
+		int coins = connection != null ? settle(outcome) : 0;
 		String[] names = local ? new String[] { "1P", "2P" }
 				: new String[] { "나", connection != null ? "상대" : "AI" };
-		frame.showVersusResult(names, sideResults(title),
+		frame.showVersusResult(names, outcome.sides(),
 				new int[] { playerBoard.score(), rivalScore() },
 				new int[] { playerBoard.getGame().getLinesRemoved(), rivalLines() },
 				itemsUsed.clone(), coins, kind);
-	}
-
-	/** 결과를 보드마다 적는다. 예) 왼쪽이 지면 "LOSE" / "WIN". */
-	private static String[] sideResults(String title) {
-		String left = title.startsWith("YOU ") ? title.substring(4) : title;   // WIN / LOSE / DRAW
-		String right = left.equals("WIN") ? "LOSE" : left.equals("LOSE") ? "WIN" : left;
-		return new String[] { left, right };
 	}
 
 	private int rivalLines() {
 		return connection != null ? rivalLines : rivalBoard.getGame().getLinesRemoved();
 	}
 
-	/** 참가비를 정산하고 받은 코인을 돌려준다. */
-	private int settle(String title) {
-		if (title.equals("YOU WIN")) {
-			Wallet.addCoins(fee * 2);
-			return fee * 2;
-		}
-		if (title.equals("DRAW")) {
-			Wallet.addCoins(fee);
-			return fee;
-		}
-		return 0;   // 졌으면 걸어 둔 참가비를 그대로 잃는다
+	/** 참가비를 정산하고 받은 코인을 돌려준다. 졌으면 걸어 둔 참가비를 그대로 잃는다. */
+	private int settle(VersusOutcome outcome) {
+		int coins = outcome.payout(fee);
+		if (coins > 0)
+			Wallet.addCoins(coins);
+		return coins;
 	}
 
-	private String resultTitle() {
-		boolean playerOver = playerBoard.getGame().isGameOver();
-		if (playerOver && !rivalLost())
-			return "YOU LOSE";
-		if (rivalLost() && !playerOver)
-			return "YOU WIN";
-		int mine = playerBoard.score();
-		int theirs = rivalScore();
-		return mine > theirs ? "YOU WIN" : mine < theirs ? "YOU LOSE" : "DRAW";
+	private VersusOutcome outcome() {
+		return VersusOutcome.decide(playerBoard.getGame().isGameOver(), rivalLost(),
+				playerBoard.score(), rivalScore());
 	}
 
 	// 그리기
@@ -673,7 +602,7 @@ class VersusPanel extends DesignPanel {
 	/** 플레이어마다 손에 든 아이템. 고른 자리에 빨간 테두리를 둘러 준다. */
 	private void items(Graphics2D g) {
 		for (int player = 0; player < 2; player++) {
-			for (int i = 0; i < HAND_SIZE; i++)
+			for (int i = 0; i < ItemHand.HAND_SIZE; i++)
 				drawItemSlot(g, player, i, itemSlot(player, i));
 			Rectangle box = ITEM_BOX[player];
 			itemLabel(g, player, box.x + box.width / 2.0, box.y + ITEM_LABEL_DROP);
@@ -683,9 +612,9 @@ class VersusPanel extends DesignPanel {
 	/** 손패 한 칸. 방금 쓰거나 받은 칸은 노랗게 반짝이고, 고른 칸은 빨간 테두리다. */
 	private void drawItemSlot(Graphics2D g, int player, int index, Rectangle slot) {
 		boolean flash = noticeOn(player) && index == noticeSlot[player];
-		boolean chosen = ours(player) && index == picked[player];
+		boolean chosen = ours(player) && index == items.pickedSlot(player);
 		box(g, slot, 12, flash ? Ui.YELLOW : Color.WHITE, chosen ? Ui.RED : Ui.DASH, chosen ? 5 : 3, 0, null);
-		Attack attack = hands[player][index];
+		Attack attack = items.get(player, index);
 		if (attack != null)
 			drawImage(g, image(attack.icon), centered(slot, ITEM_ICON));
 	}
@@ -700,7 +629,7 @@ class VersusPanel extends DesignPanel {
 			textAt(g, "상대 가방", centerX, top, ITEM_SIZE, Ui.SUB_TEXT);
 			return;
 		}
-		Attack chosen = hands[player][picked[player]];
+		Attack chosen = items.pickedItem(player);
 		textAt(g, chosen == null ? "-" : chosen.label, centerX, top, ITEM_SIZE,
 				chosen == null ? Ui.SUB_TEXT : Ui.TEXT);
 	}
@@ -708,7 +637,7 @@ class VersusPanel extends DesignPanel {
 	/** 아이템 칸 세 개를 ITEM 상자 가운데에 한 줄로 늘어놓는다. */
 	private static Rectangle itemSlot(int player, int index) {
 		Rectangle box = ITEM_BOX[player];
-		int total = HAND_SIZE * ITEM_SLOT + (HAND_SIZE - 1) * ITEM_SLOT_GAP;
+		int total = ItemHand.HAND_SIZE * ITEM_SLOT + (ItemHand.HAND_SIZE - 1) * ITEM_SLOT_GAP;
 		int x = box.x + (box.width - total) / 2 + index * (ITEM_SLOT + ITEM_SLOT_GAP);
 		return new Rectangle(x, box.y + ITEM_SLOT_DROP, ITEM_SLOT, ITEM_SLOT);
 	}
@@ -734,35 +663,5 @@ class VersusPanel extends DesignPanel {
 		if (board == rivalBoard && connection != null)
 			return rivalCombo;
 		return board.getGame().getCombo();
-	}
-
-	/**
-	 * 자가 점검. java -ea 로 실행한다.
-	 *
-	 * 가방의 한 개가 두 사람에게 가지 않는지 본다. (1P 가 쓴다고 2P 손패가 비면 안 된다)
-	 */
-	public static void main(String[] args) {
-		List<Attack> stock = new ArrayList<>();
-		stock.add(Attack.BOMB);
-		stock.add(Attack.BOMB);
-		stock.add(Attack.TINY);
-		stock.add(Attack.SPEED);
-
-		Attack[][] hands = new Attack[2][HAND_SIZE];
-		hands[0][0] = stock.remove(stock.indexOf(Attack.BOMB));   // 1P 가 시작 아이템으로 고른 것
-		deal(hands, stock, 2);
-
-		int[] dealt = new int[Attack.values().length];
-		for (Attack[] hand : hands)
-			for (Attack item : hand)
-				if (item != null)
-					dealt[item.ordinal()]++;
-
-		assert dealt[Attack.BOMB.ordinal()] == 2 : "폭탄 2개를 가졌는데 나눠 준 수가 다르다";
-		assert dealt[Attack.TINY.ordinal()] == 1 && dealt[Attack.SPEED.ordinal()] == 1
-				: "한 개짜리가 두 번 올라가거나 빠졌다";
-		assert stock.isEmpty() : "자리가 남는데 안 나눠 준 것이 있다";
-
-		System.out.println("ok");
 	}
 }

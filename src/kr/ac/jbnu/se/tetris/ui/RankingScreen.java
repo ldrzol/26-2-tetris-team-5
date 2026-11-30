@@ -59,7 +59,7 @@ class RankingScreen extends DesignPanel {
 		return String.format("%,d", Wallet.weeklyReward(rank));
 	}
 
-	private final String me = Ranking.clean(Settings.playerName);
+	private final String me = Ranking.clean(Settings.playerName());
 
 	/** 주간 표인지 전체 표인지. 디자인 기본값은 주간이다. */
 	private boolean weekly = true;

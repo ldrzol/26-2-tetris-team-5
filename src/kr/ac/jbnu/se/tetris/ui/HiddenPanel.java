@@ -3,6 +3,7 @@ package kr.ac.jbnu.se.tetris.ui;
 import kr.ac.jbnu.se.tetris.game.Board;
 import kr.ac.jbnu.se.tetris.game.GameBoard;
 import kr.ac.jbnu.se.tetris.game.Sfx;
+import kr.ac.jbnu.se.tetris.rule.HiddenRule;
 import kr.ac.jbnu.se.tetris.save.Settings;
 import kr.ac.jbnu.se.tetris.save.Wallet;
 
@@ -45,9 +46,6 @@ class HiddenPanel extends DesignPanel {
 
 	private static final String[] NAMES = { "위", "오른쪽", "아래", "왼쪽" };
 
-	/** 기믹을 하나 더 거는 간격. */
-	private static final int GIMMICK_MS = 8000;
-
 	// 십자의 네 귀퉁이가 비므로 다른 화면과 같은 어닝 상자를 거기에 둔다
 	private static final Rectangle SCORE = new Rectangle(140, 300, 322, 200);
 	private static final Rectangle PICK = new Rectangle(1538, 300, 322, 200);
@@ -64,9 +62,10 @@ class HiddenPanel extends DesignPanel {
 	private final Board[] boards = new Board[SLOTS.length];
 	private int selected = 0;
 	private boolean finished = false;
+	private final java.util.Random random = new java.util.Random();
 
 	/** 아무 판에나 기믹을 하나 건다. */
-	private final Timer gimmicks = new Timer(GIMMICK_MS, e -> addGimmick());
+	private final Timer gimmicks = new Timer(HiddenRule.GIMMICK_MS, e -> addGimmick());
 
 	/** 어느 판이든 끝났는지 지켜본다. */
 	private final Timer watch = new Timer(500, e -> checkOver());
@@ -113,17 +112,21 @@ class HiddenPanel extends DesignPanel {
 	}
 
 	private void addGimmick() {
-		boards[(int) (Math.random() * boards.length)].getGame().getGimmick().addRandom();
+		boards[HiddenRule.pickGimmickBoard(boards.length, random)].getGame().getGimmick().addRandom();
 		repaint();
 	}
 
 	/** 한 판이라도 끝나면 전부 멈추고 점수를 합쳐서 마무리한다. */
 	private void checkOver() {
-		for (Board board : boards)
-			if (board.getGame().isGameOver()) {
-				finish();
-				return;
-			}
+		if (HiddenRule.anyOver(games()))
+			finish();
+	}
+
+	private GameBoard[] games() {
+		GameBoard[] games = new GameBoard[boards.length];
+		for (int i = 0; i < boards.length; i++)
+			games[i] = boards[i].getGame();
+		return games;
 	}
 
 	private void finish() {
@@ -135,19 +138,9 @@ class HiddenPanel extends DesignPanel {
 		for (Board board : boards)
 			board.setPaused(true);
 
-		int total = total();
-		int lines = 0;
-		for (Board board : boards)
-			lines += board.getGame().getLinesRemoved();
+		int total = HiddenRule.totalScore(games());
 		frame.showGameOver(total, Wallet.award(total), MainFrame.HIDDEN,
-				new String[] { "HIDDEN LEVEL", "Line  " + lines });
-	}
-
-	private int total() {
-		int sum = 0;
-		for (Board board : boards)
-			sum += board.score();
-		return sum;
+				HiddenRule.stats(HiddenRule.totalLines(games())));
 	}
 
 	private void pause() {
@@ -182,7 +175,7 @@ class HiddenPanel extends DesignPanel {
 			boardFrame(g, boards[i].getBounds(), i == selected ? Ui.RED : Ui.BROWN);
 
 		awningPanel(g, SCORE, "SCORE");
-		textInBox(g, String.format("%,d", total()), below(SCORE, 16), 48, Color.BLACK);
+		textInBox(g, String.format("%,d", HiddenRule.totalScore(games())), below(SCORE, 16), 48, Color.BLACK);
 
 		awningPanel(g, PICK, "BOARD");
 		textInBox(g, NAMES[selected], below(PICK, 16), 48, Color.BLACK);
@@ -227,11 +220,11 @@ class HiddenPanel extends DesignPanel {
 		for (boolean on : seen)
 			assert on : "네 판의 떨어지는 방향이 겹친다";
 
-		Settings.keys = Settings.copy(Settings.DEFAULT_KEYS);
+		Settings.resetKeys();
 		p.select(2);
 		int picked = p.boards[2].getGame().getCurX();
 		int other = p.boards[0].getGame().getCurX();
-		press(p, Settings.keys[Settings.LEFT][0]);
+		press(p, Settings.key(Settings.LEFT, 0));
 		assert p.boards[2].getGame().getCurX() == picked - 1 : "고른 판이 안 움직인다";
 		assert p.boards[0].getGame().getCurX() == other : "고르지 않은 판이 같이 움직였다";
 
