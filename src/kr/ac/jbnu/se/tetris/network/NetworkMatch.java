@@ -121,9 +121,10 @@ public class NetworkMatch {
         return settle(result);
     }
 
-    /** [버그 21] 상대가 끊겼을 때. 판 보내기만 멈춘다. (끊겼을 때 정산 규칙은 팀과 정하기) */
+    /** [버그 21] 상대가 끊겼을 때. 판 보내기를 멈추고, 승패가 없으므로 낸 참가비를 돌려받는다. */
     public void rivalLeft() {
         snapshots.stop();
+        Wallet.addCoins(fee);
     }
 
     /** [버그 21] 내가 나갈 때. 연결을 닫으면 상대 쪽에서 끊겼다는 걸 안다. */

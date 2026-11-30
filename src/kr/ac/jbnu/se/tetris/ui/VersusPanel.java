@@ -170,7 +170,7 @@ class VersusPanel extends DesignPanel implements NetworkMatch.Listener {
 
 	/**
 	 * [버그 21] 상대가 나갔거나 연결이 끊겼을 때. 판을 멈추고 안내한다.
-	 * 정산은 하지 않는다. (끊겼을 때 참가비 규칙은 팀과 정하기 - 땅따먹기와 같게 둠)
+     * 승패가 없으므로 낸 참가비를 돌려받는다. (NetworkMatch.rivalLeft)
 	 */
 	@Override
 	public void onRivalLeft() {
@@ -180,7 +180,7 @@ class VersusPanel extends DesignPanel implements NetworkMatch.Listener {
 		clock.stop();
 		match.rivalLeft();   // 상대가 없으니 더 보내지 않는다
 		board(0).setPaused(true);
-		frame.showChoice("상대와 연결이 끊어졌습니다", "2인 모드로", "메인으로",
+        frame.showChoice("상대와 연결이 끊어져 참가비를 돌려받았습니다", "2인 모드로", "메인으로",
 				answer -> frame.showScreen("메인으로".equals(answer) ? MainFrame.MENU : MainFrame.MULTI));
 	}
 
