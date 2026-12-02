@@ -70,8 +70,16 @@ class HiddenPanel extends DesignPanel {
 	/** 어느 판이든 끝났는지 지켜본다. */
 	private final Timer watch = new Timer(500, e -> checkOver());
 
+	/** 1인 모드에서 이어 온 점수. 히든 점수에 더해 랭킹에 남긴다. */
+	private final int carried;
+
 	HiddenPanel(MainFrame frame) {
+		this(frame, 0);
+	}
+
+	HiddenPanel(MainFrame frame, int carried) {
 		this.frame = frame;
+		this.carried = carried;
 
 		for (int i = 0; i < SLOTS.length; i++) {
 			final int index = i;
@@ -137,9 +145,9 @@ class HiddenPanel extends DesignPanel {
 		for (Board board : boards)
 			board.setPaused(true);
 
-		int total = HiddenRule.totalScore(games());
-		frame.showGameOver(total, Wallet.award(total), MainFrame.HIDDEN,
-				HiddenRule.stats(HiddenRule.totalLines(games())));
+		int total = carried + HiddenRule.totalScore(games());
+		frame.saveRanking(total, () -> frame.showGameOver(total, Wallet.award(total), MainFrame.HIDDEN,
+				HiddenRule.stats(HiddenRule.totalLines(games()))));
 	}
 
 	private void pause() {

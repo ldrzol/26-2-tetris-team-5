@@ -51,16 +51,19 @@ public final class Ranking {
 		return out;
 	}
 
-	/** 기록을 넣고 등수(1부터)를 돌려준다. MAX 밖으로 밀려나면 0. */
+	/**
+	 * 기록을 넣고 전체 표 등수(1부터)를 돌려준다. MAX 밖이면 0.
+	 * 파일은 자르지 않는다. 잘라 두면 예전 고득점에 밀려 이번 주 기록이 지워지고 주간 표가 빈다.
+	 */
+	// ponytail: 파일이 판마다 한 줄씩 계속 는다. 커지면 지난주 이전 + MAX 밖 줄을 지우기
 	public static int add(String name, int score) {
 		List<Entry> all = load();
 		Entry mine = new Entry(clean(name), score, LocalDate.now().toString());
 		all.add(mine);
 		sort(all);
-		if (all.size() > MAX)
-			all = all.subList(0, MAX);
 		save(all);
-		return all.indexOf(mine) + 1;   // 잘려 나갔으면 -1 + 1 = 0
+		int rank = all.indexOf(mine) + 1;
+		return rank <= MAX ? rank : 0;
 	}
 
 	// 주간 랭킹

@@ -4,8 +4,6 @@ import kr.ac.jbnu.se.tetris.game.Board;
 import kr.ac.jbnu.se.tetris.game.GameBoard;
 import kr.ac.jbnu.se.tetris.game.Sfx;
 import kr.ac.jbnu.se.tetris.rule.SingleRule;
-import kr.ac.jbnu.se.tetris.save.Ranking;
-import kr.ac.jbnu.se.tetris.save.Settings;
 import kr.ac.jbnu.se.tetris.save.Wallet;
 
 import java.awt.Color;
@@ -72,7 +70,7 @@ class SinglePanel extends DesignPanel {
 		board.setPaused(true);
 		frame.showLevelClear(board.score(), Wallet.awardLevel(level), stats(level), () -> {
 			if (SingleRule.afterLevelClear(level) == SingleRule.AfterClear.HIDDEN_LEVEL) {   // 다방향 테트리스로 넘어간다
-				frame.showScreen(MainFrame.HIDDEN);
+				frame.showHidden(board.score());   // 1인 모드 점수를 이어 간다
 				return;
 			}
 			board.clearStack();
@@ -122,13 +120,8 @@ class SinglePanel extends DesignPanel {
 	 */
 	private void finish() {
 		int score = board.score();
-		frame.showInput("랭킹에 남길 이름", Settings.playerName(), name -> {
-			if (name != null) {
-				Settings.setPlayerName(Ranking.clean(name));
-				Ranking.add(Settings.playerName(), score);
-			}
-			frame.showGameOver(score, Wallet.award(score), MainFrame.SINGLE, stats(board.getGame().getLevel()));
-		});
+		frame.saveRanking(score, () ->
+			frame.showGameOver(score, Wallet.award(score), MainFrame.SINGLE, stats(board.getGame().getLevel())));
 	}
 
 	/** 결과 카드의 작은 줄들: 걸린 시간, 레벨, 지운 줄 수. */

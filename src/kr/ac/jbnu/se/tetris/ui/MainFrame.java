@@ -16,6 +16,8 @@ import javax.swing.SwingUtilities;
 import kr.ac.jbnu.se.tetris.ai.AIplayer;
 import kr.ac.jbnu.se.tetris.game.Sfx;
 import kr.ac.jbnu.se.tetris.network.PeerConnection;
+import kr.ac.jbnu.se.tetris.save.Ranking;
+import kr.ac.jbnu.se.tetris.save.Settings;
 import kr.ac.jbnu.se.tetris.save.Wallet;
 
 /** 프로그램의 유일한 창. 모든 화면을 CardLayout 으로 갈아 끼운다. */
@@ -144,6 +146,22 @@ public class MainFrame extends JFrame {
 			clearOverlay();
 			onDone.accept(value);
 		}));
+	}
+
+	/** 이름을 물어보고 랭킹에 한 줄 남긴 뒤 then 을 부른다. 취소하면 남기지 않는다. */
+	void saveRanking(int score, Runnable then) {
+		showInput("닉네임을 입력하세요 (랭킹 등록)", Settings.playerName(), name -> {
+			if (name != null) {
+				Settings.setPlayerName(Ranking.clean(name));
+				Ranking.add(Settings.playerName(), score);
+			}
+			then.run();
+		});
+	}
+
+	/** 1인 모드 레벨을 다 깨고 히든 레벨로 넘어간다. 점수를 이어 간다. */
+	void showHidden(int carried) {
+		show(new HiddenPanel(this, carried), HIDDEN);
 	}
 
 	/** 둘 중 하나를 고르는 덮개. 고른 글자가 그대로 간다. Esc 로 닫으면 null 이 간다. */

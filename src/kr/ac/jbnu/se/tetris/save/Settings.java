@@ -49,7 +49,7 @@ public final class Settings {
 	private static final int MAX_VOLUME = 100;
 
 	/** 랭킹에 적을 이름. 게임이 끝날 때 물어보고, 다음 판의 기본값으로 남는다. */
-	private static String playerName = System.getProperty("user.name", "PLAYER");
+	private static String playerName = "";   // 게임이 끝날 때마다 닉네임을 받아 채운다
 
 	private static int sfx = DEFAULT_VOLUME;   // 배경음악은 없다. 효과음 볼륨만 쓴다
 	private static boolean ghost = DEFAULT_GHOST;

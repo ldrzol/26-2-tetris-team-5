@@ -131,12 +131,15 @@ class InputOverlay extends DesignPanel {
 		t.start();
 	}
 
-	/** 덮개가 올라오면 바로 글자를 칠 수 있게 한다. */
+	/** 덮개가 올라오면 바로 글자를 칠 수 있게 한다. 앞 사람 닉네임은 전체 선택해 두어 치면 바로 바뀐다. */
 	@Override
 	public void addNotify() {
 		super.addNotify();
 		if (field != null)
-			SwingUtilities.invokeLater(field::requestFocusInWindow);
+			SwingUtilities.invokeLater(() -> {
+				field.requestFocusInWindow();
+				field.selectAll();
+			});
 	}
 
 	private void finish(String value) {

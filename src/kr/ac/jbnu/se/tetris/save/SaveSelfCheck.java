@@ -88,8 +88,8 @@ public final class SaveSelfCheck {
 
 		for (int i = 0; i < Ranking.MAX; i++)
 			Ranking.add("채우기" + i, 1000 + i);
-		assert Ranking.load().size() == Ranking.MAX : "MAX 줄을 넘겨 저장했다";
 		assert Ranking.add("꼴찌", 1) == 0 : "MAX 밖이면 등수가 0 이어야 한다";
+		assert Ranking.load().size() == Ranking.MAX + 4 : "MAX 밖 기록도 파일에 남아야 주간 표가 안 빈다";
 		assert Ranking.load().get(0).score == 1009 : "가장 높은 점수가 1등이 아니다";
 
 		Files.deleteIfExists(tmp);
