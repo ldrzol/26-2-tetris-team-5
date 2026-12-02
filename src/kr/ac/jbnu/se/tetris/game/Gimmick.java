@@ -3,7 +3,9 @@ package kr.ac.jbnu.se.tetris.game;
 import kr.ac.jbnu.se.tetris.item.Attack;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 /** 활성화된 기믹을 관리하고, 각 훅을 모아서 GameBoard / Board 에 알려 준다. */
@@ -12,12 +14,10 @@ public class Gimmick {
     /** 플레이어가 누른 방향키가 어떤 동작인지 나타낸다. */
     public enum Input { LEFT, RIGHT, ROTATE_LEFT, ROTATE_RIGHT }
 
-    private static final int MAX_ACTIVE = 3;   // 동시에 켜져 있을 수 있는 기믹 수. 넘으면 가장 오래된 것이 꺼진다.
+    // 레벨이 오를 때 무작위로 뽑는 기믹과 그 종류. 어떤 기믹이 들어가는지는 GimmickType 에 적혀 있다.
+    private final Map<GimmickEffect, GimmickType> pool = createPool();
 
-    // 레벨이 오를 때 무작위로 뽑는 기믹 목록. 어떤 기믹이 들어가는지는 GimmickType 에 적혀 있다.
-    private final List<GimmickEffect> pool = createPool();
-
-    private final List<GimmickEffect> available = new ArrayList<>(pool);   // 아직 안 켜진 기믹
+    private final List<GimmickEffect> available = new ArrayList<>(pool.keySet());   // 아직 안 켜진 기믹
     private final List<GimmickEffect> active = new ArrayList<>();          // 지금 켜져 있는 기믹 (오래된 순)
     private final Random rand = new Random();
     private final GameBoard game;
@@ -27,24 +27,59 @@ public class Gimmick {
         this.game = game;
     }
 
-    /** 레벨이 오른 만큼 기믹을 무작위로 하나씩 추가한다. (Board.afterAction 에서 매번 불러도 안전) */
+    /**
+     * 레벨이 오른 만큼 기믹을 무작위로 하나씩 추가한다. (Board.afterAction 에서 매번 불러도 안전)
+     * 그 레벨에서 열린 기믹만 나오고, 동시에 켜지는 수도 레벨마다 다르다. (LevelPolicy)
+     */
     public void applyLevel(int level) {
         while (appliedLevel < level) {
             appliedLevel++;
-            addRandom();
+            addRandom(appliedLevel);
         }
     }
 
-    /** 아직 켜지지 않은 기믹 중 하나를 무작위로 추가한다. */
+    /** 모든 기믹이 열린 것으로 보고 하나를 무작위로 추가한다. (숨은 레벨처럼 레벨이 없는 곳) */
     public void addRandom() {
-        if (available.isEmpty()) return;
-        add(available.get(rand.nextInt(available.size())));
+        addRandom(LevelPolicy.ALL_LEVELS);
+    }
+
+    /** 그 레벨에서 열린 기믹 중 아직 켜지지 않은 것 하나를 무작위로 추가한다. */
+    void addRandom(int level) {
+        int limit = Math.min(LevelPolicy.maxActive(level), LevelPolicy.MAX_ACTIVE);
+        List<GimmickEffect> candidates = unlockedAvailable(level);
+        if (limit <= 0 || candidates.isEmpty()) return;
+        while (activeRandomCount() >= limit)
+            remove(oldestRandom());                   // 이 레벨의 개수를 넘으면 가장 오래된 것을 끈다
+        add(candidates.get(rand.nextInt(candidates.size())));
+    }
+
+    /** 아직 안 켜진 기믹 중 그 레벨에서 열린 것. */
+    private List<GimmickEffect> unlockedAvailable(int level) {
+        List<GimmickEffect> list = new ArrayList<>();
+        for (GimmickEffect e : available)
+            if (LevelPolicy.isUnlocked(pool.get(e), level))
+                list.add(e);
+        return list;
+    }
+
+    /** 레벨에서 저절로 걸린 기믹이 지금 몇 개 켜져 있는지. (아이템으로 건 것은 세지 않는다) */
+    private int activeRandomCount() {
+        int count = 0;
+        for (GimmickEffect e : active)
+            if (pool.containsKey(e)) count++;
+        return count;
+    }
+
+    private GimmickEffect oldestRandom() {
+        for (GimmickEffect e : active)
+            if (pool.containsKey(e)) return e;
+        return null;
     }
 
     /** 기믹을 추가한다. 이미 켜져 있으면 무시하고, 가득 차 있으면 가장 오래된 기믹을 끈다. */
     void add(GimmickEffect effect) {
         if (active.contains(effect)) return;
-        if (active.size() >= MAX_ACTIVE)
+        if (active.size() >= LevelPolicy.MAX_ACTIVE)
             remove(active.get(0));
         available.remove(effect);
         active.add(effect);
@@ -58,7 +93,7 @@ public class Gimmick {
     private void remove(GimmickEffect effect) {
         if (!active.remove(effect))
             return;
-        if (pool.contains(effect))
+        if (pool.containsKey(effect))
             available.add(effect);
     }
 
@@ -66,7 +101,7 @@ public class Gimmick {
     public void clear() {
         active.clear();
         available.clear();
-        available.addAll(pool);
+        available.addAll(pool.keySet());
         appliedLevel = 1;
     }
 
@@ -165,10 +200,10 @@ public class Gimmick {
             add(type.create());
     }
 
-    private static List<GimmickEffect> createPool() {
-        List<GimmickEffect> effects = new ArrayList<>();
+    private static Map<GimmickEffect, GimmickType> createPool() {
+        Map<GimmickEffect, GimmickType> effects = new LinkedHashMap<>();
         for (GimmickType type : GimmickType.pool())
-            effects.add(type.create());
+            effects.put(type.create(), type);
         return effects;
     }
 }
