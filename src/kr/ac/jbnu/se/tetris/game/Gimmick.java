@@ -53,13 +53,22 @@ public class Gimmick {
         add(candidates.get(rand.nextInt(candidates.size())));
     }
 
-    /** 아직 안 켜진 기믹 중 그 레벨에서 열린 것. */
+    /**
+     * 아직 안 켜진 기믹 중 그 레벨에서 열린 것. 그 레벨에서 뽑을 단계(LevelPolicy.inTier)가
+     * 남아 있으면 그것만 돌려준다. 레벨 2 쉬움, 3·4 중간, 5 어려움 순으로 쌓인다.
+     */
     private List<GimmickEffect> unlockedAvailable(int level) {
-        List<GimmickEffect> list = new ArrayList<>();
-        for (GimmickEffect e : available)
-            if (LevelPolicy.isUnlocked(pool.get(e), level))
-                list.add(e);
-        return list;
+        List<GimmickEffect> all = new ArrayList<>();
+        List<GimmickEffect> fresh = new ArrayList<>();
+        for (GimmickEffect e : available) {
+            GimmickType type = pool.get(e);
+            if (!LevelPolicy.isUnlocked(type, level))
+                continue;
+            all.add(e);
+            if (LevelPolicy.inTier(type, level))
+                fresh.add(e);
+        }
+        return fresh.isEmpty() ? all : fresh;
     }
 
     /** 레벨에서 저절로 걸린 기믹이 지금 몇 개 켜져 있는지. (아이템으로 건 것은 세지 않는다) */

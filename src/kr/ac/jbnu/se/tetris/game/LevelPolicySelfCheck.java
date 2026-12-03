@@ -54,9 +54,9 @@ public final class LevelPolicySelfCheck {
     /** 레벨마다 열리는 기믹이 표와 같고, 한 번 열린 기믹은 다음 레벨에도 남는다. */
     private static void unlockTable() {
         check(LevelPolicy.unlocked(1).isEmpty(), "레벨 1 에는 열린 기믹이 없어야 한다");
-        check(LevelPolicy.unlocked(2).size() == 2, "레벨 2 는 2개: " + LevelPolicy.unlocked(2));
-        check(LevelPolicy.unlocked(3).size() == 4, "레벨 3 은 4개: " + LevelPolicy.unlocked(3));
-        check(LevelPolicy.unlocked(4).size() == 7, "레벨 4 는 7개: " + LevelPolicy.unlocked(4));
+        check(LevelPolicy.unlocked(2).size() == 3, "레벨 2 는 쉬움 3개: " + LevelPolicy.unlocked(2));
+        check(LevelPolicy.unlocked(3).size() == 11, "레벨 3 은 쉬움+중간 11개: " + LevelPolicy.unlocked(3));
+        check(LevelPolicy.unlocked(4).size() == 11, "레벨 4 는 쉬움+중간 11개: " + LevelPolicy.unlocked(4));
         check(LevelPolicy.unlocked(5).size() == GimmickType.pool().size(), "레벨 5 는 전부 열려야 한다");
         check(LevelPolicy.unlocked(LevelPolicy.ALL_LEVELS).size() == GimmickType.pool().size(), "ALL_LEVELS 는 전부");
         for (int level = 1; level < 5; level++)
@@ -81,7 +81,7 @@ public final class LevelPolicySelfCheck {
         check(LevelPolicy.maxActive(-3) == 0, "음수 레벨은 0");
     }
 
-    /** 레벨 3 에서는 열린 4개 밖의 기믹이 한 번도 나오지 않는다. */
+    /** 레벨 3 에서는 열린 11개(쉬움+중간) 밖의 기믹이 한 번도 나오지 않는다. */
     private static void onlyUnlockedAppear() {
         Set<String> allowed = iconsOf(LevelPolicy.unlocked(3));
         for (int i = 0; i < TRIALS; i++) {
@@ -92,15 +92,26 @@ public final class LevelPolicySelfCheck {
         }
     }
 
-    /** 레벨이 하나씩 오를 때 켜지는 수가 1, 2, 2, 3 으로 늘고 개수 한도를 넘지 않는다. */
+    /** 레벨이 하나씩 오를 때마다 하나씩 쌓이고(1, 2, 3, 4, 5), 레벨 2 쉬움 · 3·4 중간 · 5 어려움이 붙는다. */
     private static void countGrowsWithLevel() {
-        int[] expected = { 1, 2, 2, 3 };
+        Set<String> easy = iconsOf(LevelPolicy.unlocked(2));
+        Set<String> mid = iconsOf(LevelPolicy.unlocked(3));
+        mid.removeAll(easy);
+        Set<String> hard = iconsOf(LevelPolicy.unlocked(5));
+        hard.removeAll(easy);
+        hard.removeAll(mid);
+        List<Set<String>> tiers = List.of(easy, mid, mid, hard);
         for (int i = 0; i < TRIALS; i++) {
             GameBoard game = new GameBoard();
-            for (int level = 2; level <= 5; level++) {
+            for (int level = 2; level <= 6; level++) {
                 game.getGimmick().applyLevel(level);
-                check(active(game) == expected[level - 2],
-                        "레벨 " + level + " 에서 켜진 수가 " + active(game) + " (기대 " + expected[level - 2] + ")");
+                check(active(game) == level - 1,
+                        "레벨 " + level + " 에서 켜진 수가 " + active(game) + " (기대 " + (level - 1) + ")");
+                if (level <= 5) {
+                    List<String> icons = game.getGimmick().activeIcons();
+                    String newest = icons.get(icons.size() - 1);
+                    check(tiers.get(level - 2).contains(newest), "레벨 " + level + " 에 다른 단계 기믹이 붙었다: " + newest);
+                }
             }
         }
     }

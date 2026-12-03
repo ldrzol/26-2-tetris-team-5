@@ -30,7 +30,7 @@ public class GameBoardSelfCheck {
 		feverFiresOnceAndBoostsScore();
 		clearedRowDropsStackAbove();
 		rotationIsBlockedByStackAndWalls();
-		gimmickKeepsThreeAndIgnoresSameEffect();
+		gimmickKeepsFiveAndIgnoresSameEffect();
 		System.out.println("GameBoardSelfCheck: 통과");
 	}
 
@@ -77,7 +77,7 @@ public class GameBoardSelfCheck {
 		check(g.currentType() == first, "보관해 둔 " + first + " 가 안 나옴: " + g.currentType());
 	}
 
-	/** 레벨은 누적 점수(levelGoal)를 넘길 때마다 오르고 MAX_LEVEL 에서 멈춘다. */
+	/** 레벨은 누적 점수(levelGoal)를 넘길 때마다 한 단계씩 오르고 MAX_LEVEL 에서 멈춘다. */
 	static void levelFollowsScore() {
 		check(GameBoard.levelGoal(1) == 1000, "레벨 1 목표가 1000점이 아님: " + GameBoard.levelGoal(1));
 		check(GameBoard.levelGoal(2) == 3000, "레벨 2 목표가 3000점이 아님: " + GameBoard.levelGoal(2));
@@ -91,7 +91,13 @@ public class GameBoardSelfCheck {
 		g.addScore(1);
 		check(g.getLevel() == 2, "목표를 넘겼는데 레벨이 안 오름: " + g.getLevel());
 
-		g.addScore(GameBoard.levelGoal(GameBoard.MAX_LEVEL) * 10);
+		g.addScore(GameBoard.levelGoal(4));             // 목표를 여러 개 넘겨도
+		check(g.getLevel() == 3, "한 번에 두 단계 이상 오름: " + g.getLevel());
+		g.addScore(1);                                  // 남은 단계는 다음 점수에서 오른다
+		check(g.getLevel() == 4, "다음 점수에서 한 단계 더 올라야 함: " + g.getLevel());
+
+		for (int i = 0; i < GameBoard.MAX_LEVEL * 2; i++)
+			g.addScore(GameBoard.levelGoal(GameBoard.MAX_LEVEL));
 		check(g.getLevel() == GameBoard.MAX_LEVEL, "레벨 상한을 넘김: " + g.getLevel());
 	}
 
@@ -352,8 +358,8 @@ public class GameBoardSelfCheck {
 				"회전이 거절됐는데 블록이 변함");
 	}
 
-	/** 기믹: 같은 효과는 한 번만 켜지고, 동시에 3개까지만 켜지며 넘으면 가장 오래된 것이 꺼진다. */
-	static void gimmickKeepsThreeAndIgnoresSameEffect() {
+	/** 기믹: 같은 효과는 한 번만 켜지고, 동시에 5개까지만 켜지며 넘으면 가장 오래된 것이 꺼진다. */
+	static void gimmickKeepsFiveAndIgnoresSameEffect() {
 		GameBoard g = new GameBoard();
 		Gimmick gm = g.getGimmick();
 
@@ -364,12 +370,14 @@ public class GameBoardSelfCheck {
 
 		gm.add(new ScoreBoost());
 		gm.add(new TwinPieces());
-		check(gm.speedFactor() == 0.5 && gm.scoreFactor() == 2.0 && gm.doublesPiece(),
-				"3개까지는 모두 켜져 있어야 함");
+		gm.add(new NoRotate());
+		gm.add(new NoSpawn());
+		check(gm.speedFactor() == 0.5 && gm.scoreFactor() == 2.0 && gm.doublesPiece() && gm.blocksSpawn(),
+				"5개까지는 모두 켜져 있어야 함");
 
-		gm.add(new ReverseKeys());                       // 4번째: 가장 오래된 SpeedUp 이 꺼진다
+		gm.add(new ReverseKeys());                       // 6번째: 가장 오래된 SpeedUp 이 꺼진다
 		check(gm.speedFactor() == 1.0, "가득 찼는데 가장 오래된 기믹이 안 꺼짐");
-		check(gm.scoreFactor() == 2.0 && gm.doublesPiece()
+		check(gm.scoreFactor() == 2.0 && gm.doublesPiece() && gm.blocksSpawn()
 				&& gm.remap(Gimmick.Input.LEFT) == Gimmick.Input.RIGHT, "나중에 켠 기믹이 같이 꺼짐");
 	}
 

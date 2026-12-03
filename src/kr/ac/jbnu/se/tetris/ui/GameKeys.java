@@ -47,6 +47,9 @@ final class GameKeys {
 			Settings.ROTATE_CCW, Settings.ROTATE_CW, Settings.HOLD, Settings.HARD_DROP, Settings.HOLD };
 	private static final String AUX_TEXT = "보조 Z X C Space Shift";
 
+	/** 아이템 숫자판 안내. NumLock 이 꺼져 있으면 숫자판이 방향키로 들어와서 안 된다. */
+	private static final String PAD_TEXT = "숫자판 1 2 3 고르기 · 0 쓰기 (NumLock 켜기)";
+
 	/** 혼자 할 때만 더 거는 방향키. (한 화면 2인에서는 2p 기본 키다) */
 	private static final int[] ARROW_KEYS = { KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_UP, KeyEvent.VK_DOWN };
 	private static final int[] ARROW_ACTIONS = { Settings.LEFT, Settings.RIGHT, Settings.ROTATE_CW, Settings.SOFT_DROP };
@@ -180,12 +183,13 @@ final class GameKeys {
 					"1P  " + describe(0) + "  (" + AUX_TEXT + ")",
 					"1P  아이템 " + itemHint(LEFT_HAND),
 					"2P  " + describe(1),
-					"2P  아이템 " + itemHint(RIGHT_HAND) };
+					"2P  아이템 " + itemHint(RIGHT_HAND),
+					"2P  " + PAD_TEXT };
 		if (MainFrame.SHARED.equals(kind))      // 땅따먹기는 키가 따로 정해져 있다 (SharedScreen)
 			return new String[] { "이동 ← → · 회전 ↑ Z · 내리기 ↓ · 떨구기 Space · 홀드 C" };
 		String keys = describe(0) + "  (" + AUX_TEXT + " · 방향키)";
 		if (MainFrame.LOBBY.equals(kind))      // 네트워크 대전만 아이템을 쓴다
-			return new String[] { keys, "아이템 " + itemHint(LEFT_HAND) };
+			return new String[] { keys, "아이템 " + itemHint(LEFT_HAND), PAD_TEXT };
 		return new String[] { keys };
 	}
 

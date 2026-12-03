@@ -14,7 +14,8 @@ import kr.ac.jbnu.se.tetris.item.Attack;
  *
  * 새 기믹은 효과 클래스를 하나 만들고 여기에 한 줄만 추가한다.
  * 레벨이 오를 때 무작위로 뽑는 기믹(pool)은 위쪽에, 아이템에서만 걸리는 기믹은 아래쪽에 둔다.
- * 맨 뒤 숫자는 몇 레벨부터 무작위로 뽑히는지다. 아이템 전용 기믹은 레벨과 상관없어서 1 을 적는다.
+ * 맨 뒤 숫자는 몇 레벨부터 무작위로 뽑히는지다. (쉬움 2 / 중간 3 / 어려움 5)
+ * 아이템 전용 기믹은 레벨과 상관없어서 1 을 적는다.
  * 레벨마다 동시에 켜지는 개수는 LevelPolicy 가 정한다.
  * 아이템 전용 효과(잠그기, 점수 2배 등)는 pool 에 넣지 않는다. 혼자 하는 판에서 저절로
  * 걸리면 곤란하기 때문이다.
@@ -24,13 +25,13 @@ enum GimmickType {
     // ---- 레벨에서 무작위로 뽑히는 기믹 (이 순서가 pool 순서) ----
     SPEED_UP(SpeedUp::new, Attack.SPEED, true, 2),
     FADE_BLOCKS(FadeBlocks::new, Attack.FADE, true, 3),
-    NO_ROTATE(NoRotate::new, Attack.NO_ROTATE, true, 4),
+    NO_ROTATE(NoRotate::new, Attack.NO_ROTATE, true, 5),
     REVERSE_KEYS(ReverseKeys::new, Attack.REVERSE, true, 3),
     INVISIBLE(InvisiblePiece::new, Attack.INVISIBLE, true, 3),
     FLIP_BOARD(FlipBoard::new, Attack.GRAVITY, true, 3),
     PLUS_LINE(PlusLine::new, Attack.FLOOR, true, 2),
     RANDOM_KEYS(RandomKeys::new, Attack.RANDOM_KEYS, true, 3),
-    SPIN_BLOCK(SpinBlock::new, Attack.SPIN, true, 4),
+    SPIN_BLOCK(SpinBlock::new, Attack.SPIN, true, 5),
     ERASE_DOT(EraseDot::new, Attack.TINY, true, 2),
     ERASE_CROSS(EraseCross::new, null, true, 3),
     ERASE_SQUARE(EraseSquare::new, null, true, 3),

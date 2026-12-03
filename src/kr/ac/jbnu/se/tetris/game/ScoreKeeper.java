@@ -16,6 +16,7 @@ public class ScoreKeeper {
     private int score = 0;
     private int combo = -1;                  // 연속으로 줄을 지운 횟수 (-1: 연속 아님)
     private int linesRemoved = 0;
+    private int level = 1;                   // 점수를 더할 때마다 한 단계씩만 오른다
     private boolean levelProgression = true; // false 면 레벨이 1로 고정된다
     private boolean feverPending = false;    // 조건을 채웠고 아직 화면이 가져가지 않은 상태
 
@@ -34,6 +35,7 @@ public class ScoreKeeper {
     public void reset() {
         score = 0;
         linesRemoved = 0;
+        level = 1;
         resetStreak();
     }
 
@@ -48,14 +50,14 @@ public class ScoreKeeper {
         levelProgression = on;
     }
 
-    /** 현재 레벨. 점수가 levelGoal 을 넘을 때마다 오른다. 레벨 올리기를 껐으면 늘 1이다. */
+    /**
+     * 현재 레벨. 레벨 올리기를 껐으면 늘 1이다.
+     *
+     * 한 번에 점수가 많이 들어와 목표를 두 개 넘겨도 한 단계만 오른다. 남은 단계는 다음에 점수가
+     * 들어올 때 오른다. 그래야 레벨마다 클리어 화면·코인·숨은 레벨 진입을 빠짐없이 거친다.
+     */
     public int level() {
-        if (!levelProgression)
-            return 1;
-        int level = 1;
-        while (level < MAX_LEVEL && score >= levelGoal(level))
-            level++;
-        return level;
+        return levelProgression ? level : 1;
     }
 
     public int score() {
@@ -78,6 +80,8 @@ public class ScoreKeeper {
     /** 점수 배수를 적용해서 더한다. 점수가 붙는 곳은 전부 여기를 거친다. */
     public void add(int points, double factor) {
         score += (int) Math.round(points * factor);
+        if (level < MAX_LEVEL && score >= levelGoal(level))
+            level++;
     }
 
     /**
